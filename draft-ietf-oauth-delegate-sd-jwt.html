@@ -10,24 +10,24 @@
 <meta content="
        This document specifies an extension to Selective Disclosure JSON Web Tokens   to support further delegation from the Holder to a Delegate Holder. This is done by allowing the Key Binding JWT to also be an SD-JWT, optionally with its own Key Binding. This has particular applicability to Agentic systems. 
     " name="description">
-<meta content="xml2rfc 3.34.1" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="sd-jwt" name="keyword">
 <meta content="delegate sd-jwt" name="keyword">
 <meta content="draft-ietf-oauth-delegate-sd-jwt-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.34.1
-    Python 3.14.8
-    ConfigArgParse 1.8.0
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.13.4
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.2
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-ietf-oauth-delegate-sd-jwt.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1028,7 +1028,7 @@ svg {
   & :is([stroke="white"], [stroke^="#fff"]) {
     stroke: var(--background-color);
   }
-  & :is([fill="black"], [fill^="#000"], :not([fill])) {
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
     fill: var(--text-color);
   }
   & :is([fill="white"], [fill^="#fff"]) {
@@ -1043,11 +1043,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">Delegate SD-JWT</td>
-<td class="right">October 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Oliver &amp; Bormann</td>
-<td class="center">Expires 25 April 2027</td>
+<td class="center">Expires 11 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1060,12 +1060,12 @@ svg {
 <dd class="internet-draft">draft-ietf-oauth-delegate-sd-jwt-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-10-22" class="published">22 October 2026</time>
+<time datetime="2026-12-08" class="published">8 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-04-25">25 April 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-11">11 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1103,7 +1103,7 @@ svg {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 25 April 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 11 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1186,12 +1186,20 @@ svg {
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1.2.4">
                     <p id="section-toc.1-1.5.2.1.2.4.1"><a href="#section-5.1.4" class="auto internal xref">5.1.4</a>.  <a href="#name-kb-sd-jwt-and-kb-sd-jwtkb" class="internal xref">KB-SD-JWT and KB-SD-JWT+KB</a></p>
 </li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1.2.5">
+                    <p id="section-toc.1-1.5.2.1.2.5.1"><a href="#section-5.1.5" class="auto internal xref">5.1.5</a>.  <a href="#name-security-claim-semantics" class="internal xref">Security Claim Semantics</a></p>
+</li>
                 </ul>
 </li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
             <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-verification-2" class="internal xref">Verification</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-verification-by-a-delegate-" class="internal xref">Verification by a Delegate Holder</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
             <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-delegation-using-presentati" class="internal xref">Delegation using Presentation</a></p>
@@ -1323,8 +1331,8 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 <p id="section-2.2-2"><em>Delegated SD-JWT(dSD-JWT)</em>: A composite structure consisting of an SD-JWT and a Key Binding SD-JWT (KB-SD-JWT). It acts as a chain of SD-JWTs where the Key Binding of the previous SD-JWT is used to sign the new one, allowing the Verifier to link presentations back to the initial Issuer.<a href="#section-2.2-2" class="pilcrow">¶</a></p>
 <p id="section-2.2-3"><em>Delegated SD-JWT with Key Binding (dSD-JWT+KB)</em>: An extension of the dSD-JWT that includes a final Key Binding JWT (KB-JWT). This allows the Delegate Holder to demonstrate proof of possession of the dSD-JWT.<a href="#section-2.2-3" class="pilcrow">¶</a></p>
 <p id="section-2.2-4"><em>Key Binding SD-JWT (KB-SD-JWT)</em>: An alternative format for a KB-JWT used to secure a nested, selectively disclosable JSON object (the Delegate Payload). It serves as the KB-JWT for the preceding SD-JWT in a chain.<a href="#section-2.2-4" class="pilcrow">¶</a></p>
-<p id="section-2.2-5"><em>Key Binding SD-JWT+KB (KB-SD-JWT+KB)</em>: A specific type of KB-SD-JWT where the <code>typ</code> parameter is set to "kb-sd-jwt+kb". This type requires the Delegate Payload to include a <code>cnf</code> claim.<a href="#section-2.2-5" class="pilcrow">¶</a></p>
-<p id="section-2.2-6"><em>Delegate Payload</em>: A JSON object (which may be nested and selectively disclosable) over which the KB-SD-JWT signs. In a dSD-JWT+KB, this payload MUST include a <code>cnf</code> claim to establish the Delegate Holder's key.<a href="#section-2.2-6" class="pilcrow">¶</a></p>
+<p id="section-2.2-5"><em>Key Binding SD-JWT+KB (KB-SD-JWT+KB)</em>: A specific type of KB-SD-JWT where the <code>typ</code> parameter is set to "kb-sd-jwt+kb". This type requires the KB-SD-JWT payload to include a <code>cnf</code> claim.<a href="#section-2.2-5" class="pilcrow">¶</a></p>
+<p id="section-2.2-6"><em>Delegate Payload</em>: A JSON object (which may be nested and selectively disclosable) contained in the <code>delegate_payload</code> claim of a KB-SD-JWT.<a href="#section-2.2-6" class="pilcrow">¶</a></p>
 <p id="section-2.2-7"><em>Issuer</em>: An entity that creates the initial SD-JWT.<a href="#section-2.2-7" class="pilcrow">¶</a></p>
 <p id="section-2.2-8"><em>Holder</em>: An entity that receives the initial SD-JWT from the Issuer and has control of it. They may present the SD-JWT to a Verifier directly or delegate it to a Delegate Holder.<a href="#section-2.2-8" class="pilcrow">¶</a></p>
 <p id="section-2.2-9"><em>Delegate Holder</em>: An intermediary entity to whom the original Holder delegates the SD-JWT. The Delegate Holder can perform further presentations or delegations of the SD-JWT.<a href="#section-2.2-9" class="pilcrow">¶</a></p>
@@ -1422,7 +1430,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
         <h3 id="name-optional-key-binding">
 <a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-optional-key-binding" class="section-name selfRef">Optional Key Binding</a>
         </h3>
-<p id="section-4.2-1">Key Binding is required for the initial SD-JWTs and all KB-SD-JWTs except the final one. It is optional for Key Binding to be used for the final KB-SD-JWT. When it is used, the Delegate Holder’s public key information is included in the Delegate Payload of the final KB-SD-JWT. This allows the Delegate Holder to create a KB-JWT in future presentations using the private key associated with the included public key, demonstrating proof of possession.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2-1">Key Binding is required for the initial SD-JWTs and all KB-SD-JWTs except the final one. It is optional for Key Binding to be used for the final KB-SD-JWT. When it is used, the Delegate Holder’s public key information is included in the KB-SD-JWT payload of the final KB-SD-JWT. This allows the Delegate Holder to create a KB-JWT in future presentations using the private key associated with the included public key, demonstrating proof of possession.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="verification">
@@ -1438,7 +1446,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 </li>
           <li class="compact" id="section-4.3-2.3">The Verifier verifies the first SD-JWT+KB using the Issuer key, using the KB-SD-JWT that immediately follows it as the KB-JWT.<a href="#section-4.3-2.3" class="pilcrow">¶</a>
 </li>
-          <li class="compact" id="section-4.3-2.4">For each KB-SD-JWT, the Verifier verifies it as an SD-JWT+KB, treating the Delegate Payload as the JWT payload. The key from the <code>cnf</code> claim of the previous SD-JWT is used.<a href="#section-4.3-2.4" class="pilcrow">¶</a>
+          <li class="compact" id="section-4.3-2.4">For each KB-SD-JWT, the Verifier verifies it as an SD-JWT+KB. The key from the <code>cnf</code> claim of the previous SD-JWT is used.<a href="#section-4.3-2.4" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-4.3-2.5">If required by policy, the final KB-SD-JWT MUST also be validated as an SD-JWT+KB, along with the transaction binding data included there.<a href="#section-4.3-2.5" class="pilcrow">¶</a>
 </li>
@@ -1536,9 +1544,8 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 <a href="#section-5.1.3" class="section-number selfRef">5.1.3. </a><a href="#name-delegate-payload-disclosure" class="section-name selfRef">Delegate Payload Disclosure</a>
           </h4>
 <p id="section-5.1.3-1">The delegate payload disclosure is an Array disclosure, which is the base64url encoding of <code>[salt, JSON Object Payload]</code>.<a href="#section-5.1.3-1" class="pilcrow">¶</a></p>
-<p id="section-5.1.3-2">The Disclosure Payload MUST follow all rules for the payload of the Issuer-signed JWT specified in <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> Section 4.1.<a href="#section-5.1.3-2" class="pilcrow">¶</a></p>
-<p id="section-5.1.3-3">The Delegate Disclosures are created as per <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> Section 4.2.<a href="#section-5.1.3-3" class="pilcrow">¶</a></p>
-<p id="section-5.1.3-4">The Delegate KB-JWT is a KB-JWT as per <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> Section 4.3 except that the REQUIRED <code>sd_hash</code> is calculated over the preceding KB-SD-JWT and its associated disclosures.<a href="#section-5.1.3-4" class="pilcrow">¶</a></p>
+<p id="section-5.1.3-2">The Delegate Disclosures are created as per <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> Section 4.2.<a href="#section-5.1.3-2" class="pilcrow">¶</a></p>
+<p id="section-5.1.3-3">The Delegate KB-JWT is a KB-JWT as per <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> Section 4.3 except that the REQUIRED <code>sd_hash</code> is calculated over the preceding KB-SD-JWT and its associated disclosures.<a href="#section-5.1.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="kb-sd-jwt">
@@ -1549,9 +1556,9 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 <p id="section-5.1.4-1">This specifies two new extensions to the KB-JWT. The following additional claims are included:<a href="#section-5.1.4-1" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-5.1.4-2.1">
-              <p id="section-5.1.4-2.1.1">“*delegate_payload*”: An array of JSON Objects. If it contains more than one element then they MUST all be replaced with disclosures. During the presentation of a dSD-JWT from a Delegate Holder to a Verifier exactly one of these MUST be disclosed.<a href="#section-5.1.4-2.1.1" class="pilcrow">¶</a></p>
+              <p id="section-5.1.4-2.1.1">“*delegate_payload*”: An array of JSON Objects. If it contains more than one element then they MUST all be replaced with disclosures. During the presentation of a dSD-JWT from a Delegate Holder to a Verifier, exactly one of these MUST be disclosed.<a href="#section-5.1.4-2.1.1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-5.1.4-2.1.2.1">When presenting from a Holder to a new Delegate Holder, multiple values being present allows for multiple dSD-JWTs to be delegated with a single signature which may be convenient when using a signing key that requires a user action per signing event.<a href="#section-5.1.4-2.1.2.1" class="pilcrow">¶</a>
+<li class="compact" id="section-5.1.4-2.1.2.1">When presenting from a Holder to a new Delegate Holder, multiple values being present allows for multiple dSD-JWTs to be delegated with a single signature which may be convenient when using a signing key that requires a user action per signing event. All elements in <code>delegate_payload</code> share the security claims of the base KB-SD-JWT payload.<a href="#section-5.1.4-2.1.2.1" class="pilcrow">¶</a>
 </li>
               </ul>
 </li>
@@ -1562,7 +1569,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 <li class="compact" id="section-5.1.4-5.1">
               <p id="section-5.1.4-5.1.1">The <code>typ</code> parameter value MUST be replaced with "kb+sd-jwt" for a KB-SD-JWT, and "kb-sd-jwt+kb" for a KB-SD-JWT+KB.<a href="#section-5.1.4-5.1.1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-5.1.4-5.1.2.1">If the <code>typ</code> is KB-SD-JWT+KB then the Delegate Payload MUST include a <code>cnf</code> claim.<a href="#section-5.1.4-5.1.2.1" class="pilcrow">¶</a>
+<li class="compact" id="section-5.1.4-5.1.2.1">If the <code>typ</code> is KB-SD-JWT+KB then the base KB-SD-JWT payload MUST include a <code>cnf</code> claim.<a href="#section-5.1.4-5.1.2.1" class="pilcrow">¶</a>
 </li>
               </ul>
 </li>
@@ -1570,9 +1577,35 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 </li>
           </ul>
 <p id="section-5.1.4-6">When present, the <code>sd_hash</code> is calculated over the preceding SD-JWT or KB-SD-JWT, including its disclosures, as described in <a href="https://rfc-editor.org/rfc/rfc9901#appendix-Section%204.3.1" class="relref">Section 4.3.1</a>. Both <code>sd_hash</code> and <code>issuer_jwt_hash</code> use the hash algorithm of the preceding Issuer-signed JWT or KB-SD-JWT+KB, as defined in <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> Section 4.3.1.<a href="#section-5.1.4-6" class="pilcrow">¶</a></p>
-<p id="section-5.1.4-7">SD-JWT changes:<a href="#section-5.1.4-7" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="claim-semantics">
+<section id="section-5.1.5">
+          <h4 id="name-security-claim-semantics">
+<a href="#section-5.1.5" class="section-number selfRef">5.1.5. </a><a href="#name-security-claim-semantics" class="section-name selfRef">Security Claim Semantics</a>
+          </h4>
+<p id="section-5.1.5-1">A dSD-JWT contains security claims in each KB-SD-JWT. When delegated to a new Delegate Holder, the claims in the KB-SD-JWT mean the following:<a href="#section-5.1.5-1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-5.1.4-8.1">All claims that are expected to be found in the issuer-signed JWT Payload except the <code>_sd_alg</code> claim MUST instead be claims in the Delegate Payload.<a href="#section-5.1.4-8.1" class="pilcrow">¶</a>
+<li class="compact" id="section-5.1.5-2.1">
+              <code>cnf</code>: The public key of the new Delegate Holder receiving the delegation. For future Delegate Holders and Verifiers, this is the public key used to verify the signature of the next component in the chain.<a href="#section-5.1.5-2.1" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-5.1.5-2.2">
+              <code>iat</code>: The time at which the delegator created this delegation. For future Delegate Holders and Verifiers, this records when this link in the chain was issued.<a href="#section-5.1.5-2.2" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-5.1.5-2.3">
+              <code>exp</code>: The expiration time of this delegation. Future Delegate Holders cannot use or further delegate the credential past this time, and the validity window MUST monotonically narrow across the chain (<code>exp</code> MUST NOT be later than any preceding <code>exp</code>). For Verifiers, the presentation is invalid if any component in the chain has expired.<a href="#section-5.1.5-2.3" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-5.1.5-2.4">
+              <code>nbf</code>: The earliest time at which this delegation is valid. Future Delegate Holders cannot use the credential before this time, and the validity window MUST monotonically narrow across the chain (<code>nbf</code> MUST NOT be earlier than any preceding <code>nbf</code>). For Verifiers, the presentation is invalid if the current time is before <code>nbf</code> of any component in the chain.<a href="#section-5.1.5-2.4" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-5.1.5-2.5">
+              <code>aud</code>: The intended recipient of this delegation step (the new Delegate Holder). For future Delegate Holders and Verifiers, this identifies the recipient of that prior delegation step rather than the audience of subsequent delegations or the final presentation (audience binding to a final Verifier is provided by <code>aud</code> in the final KB-JWT).<a href="#section-5.1.5-2.5" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-5.1.5-2.6">
+              <code>nonce</code>: The challenge provided by the receiving Delegate Holder for this delegation step. For future Delegate Holders and Verifiers, this value pertains only to that prior delegation step (challenge binding to a final Verifier is provided by <code>nonce</code> in the final KB-JWT).<a href="#section-5.1.5-2.6" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-5.1.5-2.7">
+              <code>sd_hash</code> and <code>issuer_jwt_hash</code>: The digest binding this KB-SD-JWT to the preceding component in the chain. <code>sd_hash</code> binds to the preceding component and its disclosures, preventing the new and future Delegate Holders from omitting those disclosures. <code>issuer_jwt_hash</code> binds only to the preceding JWT, allowing the new and future Delegate Holders to omit disclosures from the preceding component. Future Delegate Holders and Verifiers use this digest to verify the binding to the preceding component.<a href="#section-5.1.5-2.7" class="pilcrow">¶</a>
 </li>
           </ul>
 </section>
@@ -1625,7 +1658,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 <ul class="compact">
 <li class="compact" id="section-6-2.3.2.1.2.1">The <code>cnf</code> claim of the preceding component is used as the Issuer public key.<a href="#section-6-2.3.2.1.2.1" class="pilcrow">¶</a>
 </li>
-                <li class="compact" id="section-6-2.3.2.1.2.2">Treat the Delegate Payload as the JWT Payload for finding all claims other than the <code>_sd_alg</code> claim.<a href="#section-6-2.3.2.1.2.2" class="pilcrow">¶</a>
+                <li class="compact" id="section-6-2.3.2.1.2.2">Because <code>aud</code> and <code>nonce</code> on a KB-SD-JWT apply to the delegation step to its Delegate Holder, the Verifier MUST NOT require them to match the Verifier's own identifier or challenge.<a href="#section-6-2.3.2.1.2.2" class="pilcrow">¶</a>
 </li>
               </ul>
 </li>
@@ -1660,7 +1693,21 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
           </ol>
 </li>
       </ol>
-<p id="section-6-3">If any of the steps fail then the presentation is invalid and processing MUST be aborted. Otherwise the list of processed SD-JWT and Delegate Payloads MAY be passed to the application to be used for their intended purpose.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<p id="section-6-3">If any of the steps fail then the presentation is invalid and processing MUST be aborted. Otherwise the list of processed SD-JWT and KB-SD-JWT payloads MAY be passed to the application to be used for their intended purpose.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<div id="verification-by-a-delegate-holder">
+<section id="section-6.1">
+        <h3 id="name-verification-by-a-delegate-">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-verification-by-a-delegate-" class="section-name selfRef">Verification by a Delegate Holder</a>
+        </h3>
+<p id="section-6.1-1">When a Delegate Holder receives a delegated credential, it validates the chain using steps 1 through 4 above, except that on the newly created KB-SD-JWT:<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<ul class="compact">
+<li class="compact" id="section-6.1-2.1">The <code>delegate_payload</code> array MAY have more than one disclosed element.<a href="#section-6.1-2.1" class="pilcrow">¶</a>
+</li>
+          <li class="compact" id="section-6.1-2.2">The Delegate Holder verifies <code>aud</code>, <code>nonce</code>, and <code>iat</code> against the delegation transaction, and (for "kb-sd-jwt+kb") verifies that <code>cnf</code> corresponds to its key.<a href="#section-6.1-2.2" class="pilcrow">¶</a>
+</li>
+        </ul>
+</section>
+</div>
 </section>
 </div>
 <div id="delegation-using-presentation">
