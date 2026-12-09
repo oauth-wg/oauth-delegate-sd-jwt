@@ -240,7 +240,7 @@ The delegate payload disclosure is an Array disclosure, which is the base64url e
 
 The Delegate Disclosures are created as per [@!RFC9901] Section 4.2.
 
-The Delegate KB-JWT is a KB-JWT as per [@!RFC9901] Section 4.3 except that the REQUIRED `sd_hash` is calculated over the preceding KB-SD-JWT and its associated disclosures.
+The Delegate KB-JWT is a KB-JWT as per [@!RFC9901] Section 4.3 except that the REQUIRED `sd_hash` is calculated over the whole dSD-JWT that precedes it, from the initial SD-JWT through the final KB-SD-JWT and its disclosures.
 
 ### KB-SD-JWT and KB-SD-JWT+KB {#kb-sd-jwt}
 
@@ -299,7 +299,7 @@ To perform verification of an dSD-JWT or dSD-JWT+KB the following steps must be 
 5. If Key Binding is required
    1. If the credential is a dSD-JWT (without Key Binding), the Verifier MUST reject the presentation, as per [@!RFC9901, Section 7.3].
    2. Follow step 5 of [@!RFC9901, Section 7.3] to verify the KB-JWT, using the final KB-SD-JWT to retrieve the Delegate Holder public key.
-   3. Calculate the digest over the final KB-SD-JWT+KB and its disclosures as described in [@!RFC9901, Section 4.3.1], and verify that it matches the value of the `sd_hash` claim.
+   3. Calculate the digest over the whole dSD-JWT preceding the KB-JWT, from the initial SD-JWT through the final KB-SD-JWT+KB and its disclosures, as described in [@!RFC9901, Section 4.3.1], and verify that it matches the value of the `sd_hash` claim.
 
 If any of the steps fail then the presentation is invalid and processing MUST be aborted. Otherwise the list of processed SD-JWT and KB-SD-JWT payloads MAY be passed to the application to be used for their intended purpose.
 
