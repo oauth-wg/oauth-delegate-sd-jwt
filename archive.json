@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-03T00:33:20.135062+00:00",
+  "timestamp": "2026-12-10T00:26:33.697640+00:00",
   "repo": "oauth-wg/oauth-delegate-sd-jwt",
   "labels": [
     {
@@ -55,15 +55,15 @@
       "id": "I_kwDORer75M8AAAABSzo5zQ",
       "title": "Should security claims be in the base JWT for delegates vs delegate_payload",
       "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/issues/3",
-      "state": "OPEN",
+      "state": "CLOSED",
       "author": "GarethCOliver",
       "authorAssociation": "COLLABORATOR",
       "assignees": [],
       "labels": [],
       "body": "Current text says to put them in the delegate_payload, to disambiguate from the KbJwt claims and to allow for each payload to differ (e.g. different exp)\n\nFrom implementing this, it's kinda a pain. Existing JWT and SD-JWT libraries expect the claims to be in the base. Additionally, it means doing at least some amount of processing of the SD-JWT before being able to access the security claims, which isn't ideal. \n\nThe original reason for doing this was encapsulation and flexibility but given the amount of difficulty it adds to actual implementations I'm not convinced it is worthwhile. If we instead put them in the base and just say 'if you want different ones, create different delegate_sd-jwts', which is always an option, if sometimes inconvenient then this is likely a good trade-off. ",
       "createdAt": "2026-09-23T17:30:48Z",
-      "updatedAt": "2026-09-23T17:30:48Z",
-      "closedAt": null,
+      "updatedAt": "2026-12-08T17:42:44Z",
+      "closedAt": "2026-12-08T17:42:44Z",
       "comments": []
     },
     {
@@ -214,11 +214,13 @@
       "state": "OPEN",
       "author": "c2bo",
       "authorAssociation": "MEMBER",
-      "assignees": [],
+      "assignees": [
+        "c2bo"
+      ],
       "labels": [],
       "body": "Some claims like `aud` have clear meaning in a \"normal\" SD-JWT use-case and are currently somewhat undefined for degelate SD-JWT.\n\nWe should do a full pass on the claims and clearly define semantics",
       "createdAt": "2026-10-30T13:27:52Z",
-      "updatedAt": "2026-10-30T13:27:52Z",
+      "updatedAt": "2026-12-08T17:59:52Z",
       "closedAt": null,
       "comments": []
     },
@@ -282,7 +284,49 @@
       "labels": [],
       "body": "With `issuer_jwt_hash`, nothing in a dSD-JWT+KB covers the Issuer Disclosures. The KB-SD-JWT hashes only the Issuer-signed JWT, and the final KB-JWT `sd_hash` covers only the final KB-SD-JWT+KB and its disclosures (Section 6 step 5.3). So any party handling the finished presentation, not just the Delegate Holder, can drop Issuer Disclosures and it still verifies.\n\nIn RFC 9901 the KB-JWT fixes the set of disclosures presented. Computing the final `sd_hash` over the whole presentation would keep that.\n",
       "createdAt": "2026-11-18T11:08:17Z",
-      "updatedAt": "2026-11-18T11:08:17Z",
+      "updatedAt": "2026-12-08T12:41:09Z",
+      "closedAt": null,
+      "comments": [
+        {
+          "author": "GarethCOliver",
+          "authorAssociation": "COLLABORATOR",
+          "body": "That makes sense to me, I hadn't thought about us going between the two. It's not much extra effort and preserves the intended purpose of sd_hash",
+          "createdAt": "2026-12-08T12:41:09Z",
+          "updatedAt": "2026-12-08T12:41:09Z"
+        }
+      ]
+    },
+    {
+      "number": 17,
+      "id": "I_kwDORer75M8AAAABmervNw",
+      "title": "Check Verification & Processing",
+      "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/issues/17",
+      "state": "OPEN",
+      "author": "c2bo",
+      "authorAssociation": "MEMBER",
+      "assignees": [
+        "c2bo"
+      ],
+      "labels": [],
+      "body": "Especially with the change of moving security critical claims, do a sanity check on the verification logic and especially lifetime checks (like the delegation lifetime)",
+      "createdAt": "2026-12-08T17:42:23Z",
+      "updatedAt": "2026-12-08T17:59:16Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 18,
+      "id": "I_kwDORer75M8AAAABmeyf9g",
+      "title": "Feedback from Mailing List on -00",
+      "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/issues/18",
+      "state": "OPEN",
+      "author": "c2bo",
+      "authorAssociation": "MEMBER",
+      "assignees": [],
+      "labels": [],
+      "body": "Three clarifications for the [WG -00](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-delegate-sd-jwt-00) from the delegation side:\n\n1. \u00a78.2 allows constraints as visible claims. For claims a verifier uses as authority, can the draft require the child to stay within the parent and require the claim\u2019s definition to say how to compare the two? A holder adding a claim shouldn\u2019t gain a permission the parent never granted.\n\n2. \u00a78.3 explains why holder-issued status is hard to distribute. Could it distinguish a link for which no live status mechanism exists from one whose required status check failed? Short expiry bounds the first case; it doesn\u2019t establish current status. Is maximum delegation depth intentionally left to verifier policy, or can an issuer set a depth each hop must respect?\n\n3. In the purchase example, checking a signed chain can establish a per-purchase limit. Is aggregate accounting across separate presentations explicitly out of scope?",
+      "createdAt": "2026-12-08T17:48:11Z",
+      "updatedAt": "2026-12-08T17:48:11Z",
       "closedAt": null,
       "comments": []
     }
@@ -459,20 +503,62 @@
       "id": "PR_kwDORer75M8AAAABOLloeA",
       "title": "Move security claims to base KB-SD-JWT payload and define claim semantics",
       "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/15",
-      "state": "OPEN",
+      "state": "MERGED",
       "author": "GarethCOliver",
       "authorAssociation": "COLLABORATOR",
       "assignees": [],
       "labels": [],
       "body": "Fixes #3  and #10 .\n\nMoves the security and validity claims (cnf, exp, nbf, etc.) out of delegate_payload and into the base KB-SD-JWT payload so that standard JWT/SD-JWT libraries can evaluate them directly without unpacking the delegate payload first. When multiple delegate_payload entries are present, they share the security claims of the base KB-SD-JWT.\n\nAlso adds a section defining the semantics of each security claim (cnf, iat, exp, nbf, aud, nonce, sd_hash, and issuer_jwt_hash) when a KB-SD-JWT is delegated to a new Delegate Holder versus how it is interpreted by subsequent Delegate Holders and Verifiers, and updates the Verification section to match.",
       "createdAt": "2026-11-10T18:25:40Z",
-      "updatedAt": "2026-11-10T18:25:40Z",
+      "updatedAt": "2026-12-08T17:42:43Z",
       "baseRepository": "oauth-wg/oauth-delegate-sd-jwt",
       "baseRefName": "main",
       "baseRefOid": "0c1d6863e4c3fc2baffc9cd8246eca902b49d9e1",
       "headRepository": "GarethCOliver/oauth-delegate-sd-jwt",
       "headRefName": "issue-3-10-base-security-claims",
       "headRefOid": "88c126f96dc1f3f5405849d841ab8a2822284dcb",
+      "closedAt": "2026-12-08T17:42:43Z",
+      "mergedAt": "2026-12-08T17:42:42Z",
+      "mergedBy": "GarethCOliver",
+      "mergeCommit": {
+        "oid": "bc8a8c13eddbd6cf3804c55d4009ae091276c64d"
+      },
+      "comments": [],
+      "reviews": [
+        {
+          "id": "PRR_kwDORer75M8AAAABdExKsA",
+          "commit": {
+            "abbreviatedOid": "88c126f"
+          },
+          "author": "c2bo",
+          "authorAssociation": "MEMBER",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-08T17:41:23Z",
+          "updatedAt": "2026-12-08T17:41:23Z",
+          "comments": []
+        }
+      ]
+    },
+    {
+      "number": 19,
+      "id": "PR_kwDORer75M8AAAABVa4Wfg",
+      "title": "Compute the final sd_hash over the whole dSD-JWT",
+      "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/19",
+      "state": "OPEN",
+      "author": "kanywst",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "Fixes #16.\n\nThe final KB-JWT `sd_hash` now covers the whole dSD-JWT before it, so Issuer Disclosures stay bound when a KB-SD-JWT uses `issuer_jwt_hash`.",
+      "createdAt": "2026-12-09T11:36:28Z",
+      "updatedAt": "2026-12-09T11:36:29Z",
+      "baseRepository": "oauth-wg/oauth-delegate-sd-jwt",
+      "baseRefName": "main",
+      "baseRefOid": "bc8a8c13eddbd6cf3804c55d4009ae091276c64d",
+      "headRepository": "kanywst/oauth-delegate-sd-jwt",
+      "headRefName": "final-sd-hash-whole-presentation",
+      "headRefOid": "9ab4bb67124b43b42065fcc58ffb590f6949db1b",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
