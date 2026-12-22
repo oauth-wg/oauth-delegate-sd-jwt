@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-10T00:26:33.697640+00:00",
+  "timestamp": "2026-12-22T00:21:43.311817+00:00",
   "repo": "oauth-wg/oauth-delegate-sd-jwt",
   "labels": [
     {
@@ -310,9 +310,17 @@
       "labels": [],
       "body": "Especially with the change of moving security critical claims, do a sanity check on the verification logic and especially lifetime checks (like the delegation lifetime)",
       "createdAt": "2026-12-08T17:42:23Z",
-      "updatedAt": "2026-12-08T17:59:16Z",
+      "updatedAt": "2026-12-21T05:30:39Z",
       "closedAt": null,
-      "comments": []
+      "comments": [
+        {
+          "author": "frostyhand",
+          "authorAssociation": "NONE",
+          "body": "Looking at the lifetime side of Section 6 after #15, three things:\n\n1. **`exp` and `nbf` can be dropped.** #15 requires `cnf` in the base KB-SD-JWT payload, but not `exp` or `nbf`. The KB-SD-JWT is itself an SD-JWT, so a delegator could put `exp` in a disclosure. If the next link uses `issuer_jwt_hash`, a later holder can omit that disclosure, and Section 6 step 3.1 (RFC 9901 Section 7.1 step 6) then sees no `exp` and only rejects if local policy says `exp` is required. Suggest: `exp` and `nbf`, when used, MUST be in the base payload and MUST NOT be selectively disclosable (RFC 9901 Section 9.7 lists both as security-critical).\n\n2. **`exp` is never required.** Section 8.3 relies on \"a short `exp`\", but nothing requires a KB-SD-JWT to carry one, so a link without `exp` lasts as long as the original credential. Should `exp` be REQUIRED on every KB-SD-JWT?\n\n3. **Narrowing is stated but not checked.** Section 5.1.5 says `exp` MUST NOT be later than any preceding `exp` and `nbf` MUST NOT be earlier than any preceding `nbf`, but Section 6 has no step for it, and the comparison is undefined when the preceding component has no `exp`. If the intent is that checking every component's `exp` and `nbf` at presentation time is enough (the effective window is the intersection), saying so in Section 6 would help. Otherwise a step 3.6 for the Delegate Holder (Section 6.1) would catch a widened link before it is used.",
+          "createdAt": "2026-12-21T05:30:39Z",
+          "updatedAt": "2026-12-21T05:30:39Z"
+        }
+      ]
     },
     {
       "number": 18,
