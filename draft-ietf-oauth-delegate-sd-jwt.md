@@ -259,7 +259,7 @@ KB-JWT changes:
 * The `exp` claim is REQUIRED.
 * The security claims described in (#claim-semantics), when present, MUST be included directly in the base KB-SD-JWT payload and MUST NOT be selectively disclosable (see [@!RFC9901, section 9.7]).
 
-When present, the `sd_hash` is calculated over the preceding SD-JWT or KB-SD-JWT, including its disclosures, as described in [@!RFC9901, section 4.3.1]. Both `sd_hash` and `issuer_jwt_hash` use the hash algorithm of the preceding Issuer-signed JWT or KB-SD-JWT+KB, as defined in [@!RFC9901] Section 4.3.1.
+When present, the `sd_hash` is calculated over the whole preceding SD-JWT or dSD-JWT, including its disclosures, as described in [@!RFC9901, section 4.3.1]. Both `sd_hash` and `issuer_jwt_hash` use the hash algorithm of the preceding Issuer-signed JWT or KB-SD-JWT+KB, as defined in [@!RFC9901] Section 4.3.1.
 
 ### Security Claim Semantics {#claim-semantics}
 
@@ -271,7 +271,7 @@ A dSD-JWT contains security claims in each KB-SD-JWT. When delegated to a new De
 * `nbf`: The earliest time at which this delegation is valid. Future Delegate Holders cannot use the credential before this time, and the validity period cannot widen across the chain (see (#validity-period)). For Verifiers, the presentation is invalid if the current time is before `nbf` of any component in the chain.
 * `aud`: The intended recipient of this delegation step (the new Delegate Holder). For future Delegate Holders and Verifiers, this identifies the recipient of that prior delegation step rather than the audience of subsequent delegations or the final presentation (audience binding to a final Verifier is provided by `aud` in the final KB-JWT).
 * `nonce`: The challenge provided by the receiving Delegate Holder for this delegation step. For future Delegate Holders and Verifiers, this value pertains only to that prior delegation step (challenge binding to a final Verifier is provided by `nonce` in the final KB-JWT).
-* `sd_hash` and `issuer_jwt_hash`: The digest binding this KB-SD-JWT to the preceding component in the chain. `sd_hash` binds to the preceding component and its disclosures, preventing the new and future Delegate Holders from omitting those disclosures. `issuer_jwt_hash` binds only to the preceding JWT, allowing the new and future Delegate Holders to omit disclosures from the preceding component. Future Delegate Holders and Verifiers use this digest to verify the binding to the preceding component.
+* `sd_hash` and `issuer_jwt_hash`: The digest binding this KB-SD-JWT to the preceding component in the chain. `sd_hash` binds to the whole preceding SD-JWT or dSD-JWT and its disclosures, preventing the new and future Delegate Holders from omitting those disclosures. `issuer_jwt_hash` binds only to the preceding JWT, allowing the new and future Delegate Holders to omit disclosures from the preceding component. Future Delegate Holders and Verifiers use this digest to verify the binding to the preceding component.
 
 ### Validity Period {#validity-period}
 
@@ -310,7 +310,7 @@ To perform verification of a dSD-JWT or dSD-JWT+KB the following steps must be f
       * Verification MUST fail if `exp` is absent, or if any of the security claims described in (#claim-semantics) is introduced by a Disclosure at the top level of the KB-SD-JWT payload. Claims inside the elements of `delegate_payload` are not affected by this check.
       * Verification MUST fail if `exp` or `nbf` does not satisfy the rules in (#validity-period).
    2. Verify that there is exactly one disclosed element in the `delegate_payload` array.
-   3. If the `sd_hash` claim is present, calculate the digest over the preceding SD-JWT or KB-SD-JWT and its disclosures, as described in [@!RFC9901, section 4.3.1], and verify that it matches the value of the `sd_hash` claim.
+   3. If the `sd_hash` claim is present, calculate the digest over the whole preceding SD-JWT or dSD-JWT and its disclosures, as described in [@!RFC9901, section 4.3.1], and verify that it matches the value of the `sd_hash` claim.
    4. Otherwise, verify that the `issuer_jwt_hash` is present and matches the base64url encoded digest of the preceding Issuer-signed JWT or KB-SD-JWT+KB.
    5. Verify the `typ` in the JOSE header is "kb-sd-jwt+kb"
 4. For the final KB-SD-JWT:
@@ -483,6 +483,7 @@ TODO
 * require `exp` in every KB-SD-JWT
 * require security claims to be in the base KB-SD-JWT payload and not selectively disclosable
 * add Validity Period section
+* calculate `sd_hash` over the whole preceding SD-JWT or dSD-JWT
 * editorial fixes
 
 -00
