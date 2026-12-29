@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-22T00:21:43.311817+00:00",
+  "timestamp": "2026-12-29T00:26:14.565301+00:00",
   "repo": "oauth-wg/oauth-delegate-sd-jwt",
   "labels": [
     {
@@ -573,6 +573,46 @@
       "mergeCommit": null,
       "comments": [],
       "reviews": []
+    },
+    {
+      "number": 20,
+      "id": "PR_kwDORer75M8AAAABa6iFWw",
+      "title": "processing and validation rules pass with focus on lifetime",
+      "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/20",
+      "state": "OPEN",
+      "author": "c2bo",
+      "authorAssociation": "MEMBER",
+      "assignees": [],
+      "labels": [],
+      "body": "Closes #17 ",
+      "createdAt": "2026-12-28T15:36:09Z",
+      "updatedAt": "2026-12-28T16:24:06Z",
+      "baseRepository": "oauth-wg/oauth-delegate-sd-jwt",
+      "baseRefName": "main",
+      "baseRefOid": "bc8a8c13eddbd6cf3804c55d4009ae091276c64d",
+      "headRepository": "c2bo/gco-delegate-sd-jwt",
+      "headRefName": "17-verification-and-processing",
+      "headRefOid": "136abe35a35622d3033add8fc85b03ecf2c216c8",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": [
+        {
+          "id": "PRR_kwDORer75M8AAAABhWjNnQ",
+          "commit": {
+            "abbreviatedOid": "136abe3"
+          },
+          "author": "GarethCOliver",
+          "authorAssociation": "COLLABORATOR",
+          "state": "APPROVED",
+          "body": "(Worth noting that the OpenId4VP delegation example is out of date, but we are planning to remove that, so I think that's fine)",
+          "createdAt": "2026-12-28T16:24:06Z",
+          "updatedAt": "2026-12-28T16:24:06Z",
+          "comments": []
+        }
+      ]
     }
   ]
 }
