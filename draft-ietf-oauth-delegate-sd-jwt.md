@@ -96,6 +96,8 @@ This specification uses the terms "Disclosure", "Selectively Disclosable JWT (SD
 
 *Delegate Holder*: An intermediary entity to whom the original Holder delegates the SD-JWT. The Delegate Holder can perform further presentations or delegations of the SD-JWT.
 
+*Delegator*: A Holder or Delegate Holder that performs a Delegation by creating a KB-SD-JWT for a Delegate Holder.
+
 *Verifier*: An entity that requests, checks and extracts the claims of the SD-JWT or dSD-JWT.
 
 *Delegation*: Delegation in this document refers to a Holder or Delegate Holder presenting a credential to a Delegate Holder for the purpose of further presentation.
@@ -170,14 +172,58 @@ A Delegate Holder may always choose to include or omit selective disclosures fro
 
 Key Binding is required for the initial SD-JWTs and all KB-SD-JWTs except the final one. It is optional for Key Binding to be used for the final KB-SD-JWT. When it is used, the Delegate Holder’s public key information is included in the KB-SD-JWT payload of the final KB-SD-JWT. This allows the Delegate Holder to create a KB-JWT in future presentations using the private key associated with the included public key, demonstrating proof of possession.
 
+## Delegation Key Binding {#delegation-key-binding}
+
+By default, a Delegator creates a KB-SD-JWT using the private key corresponding to the `cnf` claim of the preceding SD-JWT or KB-SD-JWT+KB. However, an Issuer or Delegator might wish to apply different security or operational properties to direct presentations versus delegation. For example, an Issuer might require a user-authenticated key for direct presentations (`cnf`), while permitting a separate key that does not require user interaction to perform delegation. Conversely, an Issuer might require a dedicated, higher-assurance key for delegation than for routine presentations.
+
+To support this separation, an Issuer-signed JWT or KB-SD-JWT+KB MAY include the following claim in addition to `cnf`:
+
+* `del`: OPTIONAL. JSON object conforming to the Confirmation (`cnf`) claim syntax defined in [@!RFC7800] Section 3.1, specifying the public key required to sign a subsequent KB-SD-JWT. When present, `del` MUST be included directly in the base payload and MUST NOT be selectively disclosable (see [@!RFC9901] Section 9.7).
+
+The key selection rules for `del` and `cnf` are as follows:
+
+* If the `del` claim is present in an Issuer-signed JWT or KB-SD-JWT+KB, the Delegator MUST use the private key corresponding to `del` to sign the immediately following KB-SD-JWT, and MUST NOT use the `cnf` claim for that delegation step.
+* If the `del` claim is absent, the Delegator MAY use the private key corresponding to `cnf` to sign the immediately following KB-SD-JWT, subject to applicable Issuer and Verifier policy.
+* For direct presentation Key Binding (the KB-JWT of an SD-JWT+KB or the final KB-JWT of a dSD-JWT+KB), the Holder or Delegate Holder MUST use the private key corresponding to the `cnf` claim as defined in [@!RFC9901], regardless of whether `del` is present.
+
+The following is a non-normative example of an initial Issuer-signed JWT payload that binds distinct keys for direct presentation (`cnf`) and delegation (`del`):
+
+~~~ json
+{
+  "iss": "https://issuer.example.com",
+  "iat": 1735480000,
+  "exp": 1767016000,
+  "_sd_alg": "sha-256",
+  "_sd": [
+    "6cSC3g5a8cM2sY9N0mK1vP4wR7tX2zB5hJ8qL3fD6nU"
+  ],
+  "cnf": {
+    "jwk": {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "TCAER19Zvu3OHF4j4W4vfSVoHIP1ILilDls7vCeGemc",
+      "y": "ZxjiWWbZMQGHVWKVQ4hbSIirsVfuecCE6t4jT9F2HZQ"
+    }
+  },
+  "del": {
+    "jwk": {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
+      "y": "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"
+    }
+  }
+}
+~~~
+
 ## Verification
 
 At a high level verification works as follows:
 
 * The Verifier receives a dSD-JWT or dSD-JWT+KB from the Delegate Holder.
 * The Verifier splits the dSD-JWT into a chain with an SD-JWT, one or more KB-SD-JWT and (in the case of a dSD-JWT+KB) a final KB-JWT.
-* The Verifier verifies the first SD-JWT+KB using the Issuer key, using the KB-SD-JWT that immediately follows it as the KB-JWT.
-* For each KB-SD-JWT, the Verifier verifies it as an SD-JWT+KB. The key from the `cnf` claim of the previous SD-JWT is used.
+* The Verifier verifies the initial SD-JWT using the Issuer key.
+* For each KB-SD-JWT, the Verifier verifies it as an SD-JWT using the `del` claim of the preceding SD-JWT or KB-SD-JWT+KB as the Issuer public key if present, or its `cnf` claim otherwise, and checks its binding to the preceding token.
 * If required by policy, the final KB-SD-JWT MUST also be validated as an SD-JWT+KB, along with the transaction binding data included there.
 
 # Formats
@@ -254,7 +300,8 @@ KB-SD-JWTs MUST conform to all the requirements of a KB-JWT and an SD-JWT except
 KB-JWT changes:
 
 * The `typ` parameter value MUST be replaced with "kb+sd-jwt" for a KB-SD-JWT, and "kb-sd-jwt+kb" for a KB-SD-JWT+KB.
-  * If the `typ` is KB-SD-JWT+KB then the base KB-SD-JWT payload MUST include a `cnf` claim.
+  * If the `typ` is "kb-sd-jwt+kb" then the base KB-SD-JWT payload MUST include a `cnf` claim and MAY additionally include a `del` claim specifying the public key required if the Delegate Holder further delegates the credential.
+  * A KB-SD-JWT with `typ` "kb+sd-jwt" MUST NOT include a `del` claim.
 * The `sd_hash` parameter is OPTIONAL. If it is not present it MUST instead include a `issuer_jwt_hash` parameter that hashes over only the preceding Issuer-signed jwt or KB-SD-JWT+KB and not any disclosures.
 * The `exp` claim is REQUIRED.
 * The security claims described in (#claim-semantics), when present, MUST be included directly in the base KB-SD-JWT payload and MUST NOT be selectively disclosable (see [@!RFC9901, section 9.7]).
@@ -265,8 +312,9 @@ When present, the `sd_hash` is calculated over the preceding SD-JWT or KB-SD-JWT
 
 A dSD-JWT contains security claims in each KB-SD-JWT. When delegated to a new Delegate Holder, the claims in the KB-SD-JWT mean the following:
 
-* `cnf`: The public key of the new Delegate Holder receiving the delegation. For future Delegate Holders and Verifiers, this is the public key used to verify the signature of the next component in the chain.
-* `iat`: The time at which the delegator created this delegation. For future Delegate Holders and Verifiers, this records when this link in the chain was issued.
+* `cnf`: The public key of the new Delegate Holder receiving the delegation, used for presentation Key Binding (verifying the final KB-JWT in a dSD-JWT+KB). For future Delegate Holders and Verifiers, this key is also used to verify the signature of the next KB-SD-JWT in the chain when the `del` claim is absent.
+* `del`: The public key required for further delegation by the receiving Delegate Holder, as defined in (#delegation-key-binding).
+* `iat`: The time at which the Delegator created this delegation. For future Delegate Holders and Verifiers, this records when this link in the chain was issued.
 * `exp`: The expiration time of this delegation. Future Delegate Holders cannot use or further delegate the credential past this time, and the validity period cannot widen across the chain (see (#validity-period)). For Verifiers, the presentation is invalid if any component in the chain has expired.
 * `nbf`: The earliest time at which this delegation is valid. Future Delegate Holders cannot use the credential before this time, and the validity period cannot widen across the chain (see (#validity-period)). For Verifiers, the presentation is invalid if the current time is before `nbf` of any component in the chain.
 * `aud`: The intended recipient of this delegation step (the new Delegate Holder). For future Delegate Holders and Verifiers, this identifies the recipient of that prior delegation step rather than the audience of subsequent delegations or the final presentation (audience binding to a final Verifier is provided by `aud` in the final KB-JWT).
@@ -304,7 +352,7 @@ To perform verification of a dSD-JWT or dSD-JWT+KB the following steps must be f
 2. Validate and process the initial SD-JWT according to [@!RFC9901] Section 7.1.
 3. For each KB-SD-JWT except the final one:
    1. Validate and process it according to [@!RFC9901] Section 7.1
-      * The `cnf` claim of the preceding component is used as the Issuer public key.
+      * If the `del` claim is present in the preceding SD-JWT or KB-SD-JWT+KB, the Verifier MUST use `del` as the Issuer public key and MUST NOT use `cnf`. If `del` is not present, the Verifier MUST use `cnf` as the Issuer public key.
       * Because `aud` and `nonce` on a KB-SD-JWT apply to the delegation step to its Delegate Holder, the Verifier MUST NOT require them to match the Verifier's own identifier or challenge.
       * Likewise, `iat` on a KB-SD-JWT is the time at which that delegation step was created. The Verifier MUST NOT apply the creation time window of [@!RFC9901, section 7.3] to it.
       * Verification MUST fail if `exp` is absent, or if any of the security claims described in (#claim-semantics) is introduced by a Disclosure at the top level of the KB-SD-JWT payload. Claims inside the elements of `delegate_payload` are not affected by this check.
@@ -318,7 +366,7 @@ To perform verification of a dSD-JWT or dSD-JWT+KB the following steps must be f
    2. If the credential is a dSD-JWT+KB then the `typ` MUST be "kb-sd-jwt+kb", otherwise it MUST be "kb+sd-jwt" or "kb-sd-jwt+kb"
 5. If Key Binding is required
    1. If the credential is a dSD-JWT (without Key Binding), the Verifier MUST reject the presentation, as per [@!RFC9901, section 7.3].
-   2. Follow step 5 of [@!RFC9901, section 7.3] to verify the KB-JWT, using the final KB-SD-JWT to retrieve the Delegate Holder public key.
+   2. Follow step 5 of [@!RFC9901, section 7.3] to verify the KB-JWT, using the `cnf` claim of the final KB-SD-JWT+KB to retrieve the Delegate Holder public key.
    3. Calculate the digest over the final KB-SD-JWT+KB and its disclosures as described in [@!RFC9901, section 4.3.1], and verify that it matches the value of the `sd_hash` claim.
 
 If any of the steps fail then the presentation is invalid and processing MUST be aborted. Otherwise the list of processed SD-JWT and KB-SD-JWT payloads MAY be passed to the application to be used for their intended purpose.
@@ -328,7 +376,7 @@ If any of the steps fail then the presentation is invalid and processing MUST be
 When a Delegate Holder receives a delegated credential, it validates the chain using steps 1 through 4 above, except that on the newly created KB-SD-JWT:
 
 * The `delegate_payload` array MAY have more than one disclosed element.
-* The Delegate Holder verifies `aud`, `nonce`, and `iat` against the delegation transaction, and (for "kb-sd-jwt+kb") verifies that `cnf` corresponds to its key.
+* The Delegate Holder verifies `aud`, `nonce`, and `iat` against the delegation transaction, and (for "kb-sd-jwt+kb") verifies that `cnf` corresponds to its presentation key and, if `del` is present, that `del` corresponds to its expected delegation key.
 
 The delegated credential MUST be a dSD-JWT. A Delegate Holder MUST reject a dSD-JWT+KB, as its final KB-JWT is not verified by these steps.
 
@@ -369,6 +417,8 @@ Having a short `exp` and using claims to constrain the usage of the delegated SD
 # Privacy Considerations
 
 The privacy considerations in [@!RFC9901] Section 10 also apply to Delegate SD-JWTs.
+
+When a distinct `del` key is included in an SD-JWT or KB-SD-JWT+KB, it carries the same cross-presentation correlation considerations as `cnf` in [@!RFC9901] Section 10. Reusing the same `del` public key across multiple credentials or presentations allows colluding Verifiers to correlate presentations even if distinct `cnf` keys are used.
 
 <reference anchor="OIDF.OID4VP" target="https://openid.net/specs/openid-4-verifiable-presentations-1_0.html">
       <front>
@@ -415,10 +465,19 @@ The privacy considerations in [@!RFC9901] Section 10 also apply to Delegate SD-J
 This specification requests registration of the following Claims in the
 IANA "JSON Web Token Claims" registry [@IANA.JWT] established by [@!RFC7519].
 
+For the `issuer_jwt_hash` claim:
+
 *  Claim Name: `issuer_jwt_hash`
 *  Claim Description: Digest of the Issuer-JWT to which the KB-SD-JWT is tied
 *  Change Controller: IETF
 *  Specification Document(s):  [[ (#kb-sd-jwt) of this specification ]]
+
+For the `del` claim:
+
+*  Claim Name: `del`
+*  Claim Description: Delegation Key Confirmation
+*  Change Controller: IETF
+*  Specification Document(s):  [[ (#delegation-key-binding) of this specification ]]
 
 ## Media Type Registration
 
