@@ -1047,7 +1047,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Oliver &amp; Bormann</td>
-<td class="center">Expires 11 June 2027</td>
+<td class="center">Expires 2 July 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1060,12 +1060,12 @@ svg {
 <dd class="internet-draft">draft-ietf-oauth-delegate-sd-jwt-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-08" class="published">8 December 2026</time>
+<time datetime="2026-12-29" class="published">29 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-11">11 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-07-02">2 July 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1103,7 +1103,7 @@ svg {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 11 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 2 July 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1189,6 +1189,9 @@ svg {
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1.2.5">
                     <p id="section-toc.1-1.5.2.1.2.5.1"><a href="#section-5.1.5" class="auto internal xref">5.1.5</a>.  <a href="#name-security-claim-semantics" class="internal xref">Security Claim Semantics</a></p>
 </li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1.2.6">
+                    <p id="section-toc.1-1.5.2.1.2.6.1"><a href="#section-5.1.6" class="auto internal xref">5.1.6</a>.  <a href="#name-validity-period" class="internal xref">Validity Period</a></p>
+</li>
                 </ul>
 </li>
             </ul>
@@ -1269,7 +1272,7 @@ svg {
 <p id="section-1-1">This is an extension to SD-JWTs <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span>, to allow for the creation and delegation of new credentials using an existing SD-JWT+KB.<a href="#section-1-1" class="pilcrow">¶</a></p>
 <p id="section-1-2">SD-JWT provides a mechanism for ensuring minimal disclosure in a three party model. This allows an intermediary party (the Holder) to choose to remove claims when only a subset is needed by a verifier. Additionally SD-JWT+KB allows for proof of possession by the Holder using the <code>cnf</code> claim. The Verifier need only trust the Issuer and its policy regarding the <code>cnf</code> key to trust the resulting presentation.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">This is achieved using a composite structure of an Issuer-Signed JWT containing salted hashes and associated optional disclosures that can be omitted by the Holder. An optional KB-JWT containing transaction-specific data and signed by the private key <code>cnf</code> key is used to provide cryptographic key binding.<a href="#section-1-3" class="pilcrow">¶</a></p>
-<p id="section-1-4">While it is possible for a Verifier to forward and further down-scope a SD-JWT, it is not able to prove that it was the recipient of the original SD-JWT+KB presentation, nor is it able to downscope parts of the transaction data, which may be relevant for privacy reasons.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-4">While it is possible for a Verifier to forward and further down-scope an SD-JWT, it is not able to prove that it was the recipient of the original SD-JWT+KB presentation, nor is it able to downscope parts of the transaction data, which may be relevant for privacy reasons.<a href="#section-1-4" class="pilcrow">¶</a></p>
 <p id="section-1-5">This capability is useful for a ‘delegation’ model, where the Holder delegates further presentations of the SD-JWT+KB to a Delegate Holder. Additionally, the Holder should be able to provide additional (optionally disclosable) claims as part of the Delegation.<a href="#section-1-5" class="pilcrow">¶</a></p>
 <p id="section-1-6">One example use-case is to delegate to an AI agent the ability to perform purchases on the user's behalf, along with constraints on valid fulfillment conditions. The AI Agent can then prove to a merchant that it has been authorized to perform a purchase at this merchant on the Holder's behalf, without revealing what other merchants may have been able to fulfill this purchase.<a href="#section-1-6" class="pilcrow">¶</a></p>
 <p id="section-1-7">The approach taken here is to extend the KB-JWT so that it can be used as the start of a new SD-JWT or SD-JWT+KB, linking the resulting SD-JWT to the original one.<a href="#section-1-7" class="pilcrow">¶</a></p>
@@ -1415,7 +1418,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
         <h3 id="name-selective-disclosure">
 <a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-selective-disclosure" class="section-name selfRef">Selective Disclosure</a>
         </h3>
-<p id="section-4.1-1">An dSD-JWT has two different sets of Selective Disclosures:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-1">A dSD-JWT has two different sets of Selective Disclosures:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.1-2.1">Selective Disclosures from the original SD-JWT<a href="#section-4.1-2.1" class="pilcrow">¶</a>
 </li>
@@ -1468,7 +1471,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 <p id="section-5.1-1">A dSD-JWT with a single delegation is composed of:<a href="#section-5.1-1" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-5.1-2.1">
-            <p id="section-5.1-2.1.1">A SD-JWT<a href="#section-5.1-2.1.1" class="pilcrow">¶</a></p>
+            <p id="section-5.1-2.1.1">An SD-JWT<a href="#section-5.1-2.1.1" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-5.1-2.1.2.1">i.e. An issuer-signed JWT<a href="#section-5.1-2.1.2.1" class="pilcrow">¶</a>
 </li>
@@ -1495,7 +1498,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
         </ul>
 <p id="section-5.1-5">A dSD-JWT or dSD-JWT+KB with multiple delegations is composed of:<a href="#section-5.1-5" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-5.1-6.1">A SD-JWT<a href="#section-5.1-6.1" class="pilcrow">¶</a>
+<li class="compact" id="section-5.1-6.1">An SD-JWT<a href="#section-5.1-6.1" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-5.1-6.2">Two or more KB-SD-JWTs<a href="#section-5.1-6.2" class="pilcrow">¶</a>
 </li>
@@ -1575,8 +1578,12 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 </li>
             <li class="compact" id="section-5.1.4-5.2">The <code>sd_hash</code> parameter is OPTIONAL. If it is not present it MUST instead include a <code>issuer_jwt_hash</code> parameter that hashes over only the preceding Issuer-signed jwt or KB-SD-JWT+KB and not any disclosures.<a href="#section-5.1.4-5.2" class="pilcrow">¶</a>
 </li>
+            <li class="compact" id="section-5.1.4-5.3">The <code>exp</code> claim is REQUIRED.<a href="#section-5.1.4-5.3" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-5.1.4-5.4">The security claims described in <a href="#claim-semantics" class="auto internal xref">Section 5.1.5</a>, when present, MUST be included directly in the base KB-SD-JWT payload and MUST NOT be selectively disclosable (see <span><a href="https://rfc-editor.org/rfc/rfc9901#section-9.7" class="relref">Section 9.7</a> of [<a href="#RFC9901" class="cite xref">RFC9901</a>]</span>).<a href="#section-5.1.4-5.4" class="pilcrow">¶</a>
+</li>
           </ul>
-<p id="section-5.1.4-6">When present, the <code>sd_hash</code> is calculated over the preceding SD-JWT or KB-SD-JWT, including its disclosures, as described in <a href="https://rfc-editor.org/rfc/rfc9901#appendix-Section%204.3.1" class="relref">Section 4.3.1</a>. Both <code>sd_hash</code> and <code>issuer_jwt_hash</code> use the hash algorithm of the preceding Issuer-signed JWT or KB-SD-JWT+KB, as defined in <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> Section 4.3.1.<a href="#section-5.1.4-6" class="pilcrow">¶</a></p>
+<p id="section-5.1.4-6">When present, the <code>sd_hash</code> is calculated over the preceding SD-JWT or KB-SD-JWT, including its disclosures, as described in <span><a href="https://rfc-editor.org/rfc/rfc9901#section-4.3.1" class="relref">Section 4.3.1</a> of [<a href="#RFC9901" class="cite xref">RFC9901</a>]</span>. Both <code>sd_hash</code> and <code>issuer_jwt_hash</code> use the hash algorithm of the preceding Issuer-signed JWT or KB-SD-JWT+KB, as defined in <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> Section 4.3.1.<a href="#section-5.1.4-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="claim-semantics">
@@ -1593,10 +1600,10 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
               <code>iat</code>: The time at which the delegator created this delegation. For future Delegate Holders and Verifiers, this records when this link in the chain was issued.<a href="#section-5.1.5-2.2" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-5.1.5-2.3">
-              <code>exp</code>: The expiration time of this delegation. Future Delegate Holders cannot use or further delegate the credential past this time, and the validity window MUST monotonically narrow across the chain (<code>exp</code> MUST NOT be later than any preceding <code>exp</code>). For Verifiers, the presentation is invalid if any component in the chain has expired.<a href="#section-5.1.5-2.3" class="pilcrow">¶</a>
+              <code>exp</code>: The expiration time of this delegation. Future Delegate Holders cannot use or further delegate the credential past this time, and the validity period cannot widen across the chain (see <a href="#validity-period" class="auto internal xref">Section 5.1.6</a>). For Verifiers, the presentation is invalid if any component in the chain has expired.<a href="#section-5.1.5-2.3" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-5.1.5-2.4">
-              <code>nbf</code>: The earliest time at which this delegation is valid. Future Delegate Holders cannot use the credential before this time, and the validity window MUST monotonically narrow across the chain (<code>nbf</code> MUST NOT be earlier than any preceding <code>nbf</code>). For Verifiers, the presentation is invalid if the current time is before <code>nbf</code> of any component in the chain.<a href="#section-5.1.5-2.4" class="pilcrow">¶</a>
+              <code>nbf</code>: The earliest time at which this delegation is valid. Future Delegate Holders cannot use the credential before this time, and the validity period cannot widen across the chain (see <a href="#validity-period" class="auto internal xref">Section 5.1.6</a>). For Verifiers, the presentation is invalid if the current time is before <code>nbf</code> of any component in the chain.<a href="#section-5.1.5-2.4" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-5.1.5-2.5">
               <code>aud</code>: The intended recipient of this delegation step (the new Delegate Holder). For future Delegate Holders and Verifiers, this identifies the recipient of that prior delegation step rather than the audience of subsequent delegations or the final presentation (audience binding to a final Verifier is provided by <code>aud</code> in the final KB-JWT).<a href="#section-5.1.5-2.5" class="pilcrow">¶</a>
@@ -1610,6 +1617,24 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
           </ul>
 </section>
 </div>
+<div id="validity-period">
+<section id="section-5.1.6">
+          <h4 id="name-validity-period">
+<a href="#section-5.1.6" class="section-number selfRef">5.1.6. </a><a href="#name-validity-period" class="section-name selfRef">Validity Period</a>
+          </h4>
+<p id="section-5.1.6-1">The initial SD-JWT and each KB-SD-JWT in a dSD-JWT or dSD-JWT+KB has its own validity period, bounded by its <code>exp</code> and <code>nbf</code> claims where present. A dSD-JWT or dSD-JWT+KB is valid only while every one of its components is valid.<a href="#section-5.1.6-1" class="pilcrow">¶</a></p>
+<p id="section-5.1.6-2">A delegation MUST NOT widen the validity period of the chain it extends:<a href="#section-5.1.6-2" class="pilcrow">¶</a></p>
+<ul class="compact">
+<li class="compact" id="section-5.1.6-3.1">The <code>exp</code> of a KB-SD-JWT MUST NOT be later than the <code>exp</code> of any preceding component.<a href="#section-5.1.6-3.1" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-5.1.6-3.2">The <code>nbf</code> of a KB-SD-JWT, if present, MUST NOT be earlier than the <code>nbf</code> of any preceding component.<a href="#section-5.1.6-3.2" class="pilcrow">¶</a>
+</li>
+          </ul>
+<p id="section-5.1.6-4">A preceding component that does not contain the respective claim imposes no bound. Because <code>exp</code> is REQUIRED in every KB-SD-JWT, only the initial SD-JWT can be without an expiration time. A KB-SD-JWT without <code>nbf</code> remains subject to the <code>nbf</code> of every preceding component.<a href="#section-5.1.6-4" class="pilcrow">¶</a></p>
+<p id="section-5.1.6-5">If the Issuer made <code>exp</code> or <code>nbf</code> of the initial SD-JWT selectively disclosable, contrary to <span><a href="https://rfc-editor.org/rfc/rfc9901#section-9.7" class="relref">Section 9.7</a> of [<a href="#RFC9901" class="cite xref">RFC9901</a>]</span>, a Delegate Holder could withhold the claim and a Verifier would not learn of the bound. As described there, a Verifier MUST ensure that all claims it deems necessary for checking validity are present or disclosed.<a href="#section-5.1.6-5" class="pilcrow">¶</a></p>
+<p id="section-5.1.6-6">A Holder or Delegate Holder creating a KB-SD-JWT MUST set its <code>exp</code>, and its <code>nbf</code> if included, according to these rules. A Verifier that receives a dSD-JWT or dSD-JWT+KB, or a Delegate Holder that receives a dSD-JWT, MUST reject it if any KB-SD-JWT does not satisfy them.<a href="#section-5.1.6-6" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 </section>
@@ -1619,7 +1644,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
       <h2 id="name-verification-2">
 <a href="#section-6" class="section-number selfRef">6. </a><a href="#name-verification-2" class="section-name selfRef">Verification</a>
       </h2>
-<p id="section-6-1">To perform verification of an dSD-JWT or dSD-JWT+KB the following steps must be followed.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-1">To perform verification of a dSD-JWT or dSD-JWT+KB the following steps must be followed.<a href="#section-6-1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="compact type-1" id="section-6-2">
 <li id="section-6-2.1">
           <p id="section-6-2.1.1">Split the dSD-JWT into its component SD-JWTs<a href="#section-6-2.1.1" class="pilcrow">¶</a></p>
@@ -1627,7 +1652,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 <li id="section-6-2.1.2.1">
               <p id="section-6-2.1.2.1.1">For a dSD-JWT this will be:<a href="#section-6-2.1.2.1.1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-6-2.1.2.1.2.1">A SD-JWT<a href="#section-6-2.1.2.1.2.1" class="pilcrow">¶</a>
+<li class="compact" id="section-6-2.1.2.1.2.1">An SD-JWT<a href="#section-6-2.1.2.1.2.1" class="pilcrow">¶</a>
 </li>
                 <li class="compact" id="section-6-2.1.2.1.2.2">zero or more KB-SD-JWTs with <code>typ</code> "kb-sd-jwt+kb"<a href="#section-6-2.1.2.1.2.2" class="pilcrow">¶</a>
 </li>
@@ -1638,7 +1663,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
             <li id="section-6-2.1.2.2">
               <p id="section-6-2.1.2.2.1">For a dSD-JWT+KB this will be:<a href="#section-6-2.1.2.2.1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-6-2.1.2.2.2.1">A SD-JWT<a href="#section-6-2.1.2.2.2.1" class="pilcrow">¶</a>
+<li class="compact" id="section-6-2.1.2.2.2.1">An SD-JWT<a href="#section-6-2.1.2.2.2.1" class="pilcrow">¶</a>
 </li>
                 <li class="compact" id="section-6-2.1.2.2.2.2">One or  more KB-SD-JWTs with <code>typ</code> "kb-sd-jwt+kb"<a href="#section-6-2.1.2.2.2.2" class="pilcrow">¶</a>
 </li>
@@ -1660,11 +1685,17 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
 </li>
                 <li class="compact" id="section-6-2.3.2.1.2.2">Because <code>aud</code> and <code>nonce</code> on a KB-SD-JWT apply to the delegation step to its Delegate Holder, the Verifier MUST NOT require them to match the Verifier's own identifier or challenge.<a href="#section-6-2.3.2.1.2.2" class="pilcrow">¶</a>
 </li>
+                <li class="compact" id="section-6-2.3.2.1.2.3">Likewise, <code>iat</code> on a KB-SD-JWT is the time at which that delegation step was created. The Verifier MUST NOT apply the creation time window of <span><a href="https://rfc-editor.org/rfc/rfc9901#section-7.3" class="relref">Section 7.3</a> of [<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> to it.<a href="#section-6-2.3.2.1.2.3" class="pilcrow">¶</a>
+</li>
+                <li class="compact" id="section-6-2.3.2.1.2.4">Verification MUST fail if <code>exp</code> is absent, or if any of the security claims described in <a href="#claim-semantics" class="auto internal xref">Section 5.1.5</a> is introduced by a Disclosure at the top level of the KB-SD-JWT payload. Claims inside the elements of <code>delegate_payload</code> are not affected by this check.<a href="#section-6-2.3.2.1.2.4" class="pilcrow">¶</a>
+</li>
+                <li class="compact" id="section-6-2.3.2.1.2.5">Verification MUST fail if <code>exp</code> or <code>nbf</code> does not satisfy the rules in <a href="#validity-period" class="auto internal xref">Section 5.1.6</a>.<a href="#section-6-2.3.2.1.2.5" class="pilcrow">¶</a>
+</li>
               </ul>
 </li>
             <li id="section-6-2.3.2.2">Verify that there is exactly one disclosed element in the <code>delegate_payload</code> array.<a href="#section-6-2.3.2.2" class="pilcrow">¶</a>
 </li>
-            <li id="section-6-2.3.2.3">If the <code>sd_hash</code> claim is present, calculate the digest over the preceding SD-JWT or KB-SD-JWT and its disclosures, as described in <a href="https://rfc-editor.org/rfc/rfc9901#appendix-Section%204.3.1" class="relref">Section 4.3.1</a>, and verify that it matches the value of the <code>sd_hash</code> claim.<a href="#section-6-2.3.2.3" class="pilcrow">¶</a>
+            <li id="section-6-2.3.2.3">If the <code>sd_hash</code> claim is present, calculate the digest over the preceding SD-JWT or KB-SD-JWT and its disclosures, as described in <span><a href="https://rfc-editor.org/rfc/rfc9901#section-4.3.1" class="relref">Section 4.3.1</a> of [<a href="#RFC9901" class="cite xref">RFC9901</a>]</span>, and verify that it matches the value of the <code>sd_hash</code> claim.<a href="#section-6-2.3.2.3" class="pilcrow">¶</a>
 </li>
             <li id="section-6-2.3.2.4">Otherwise, verify that the <code>issuer_jwt_hash</code> is present and matches the base64url encoded digest of the preceding Issuer-signed JWT or KB-SD-JWT+KB.<a href="#section-6-2.3.2.4" class="pilcrow">¶</a>
 </li>
@@ -1684,11 +1715,11 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
         <li id="section-6-2.5">
           <p id="section-6-2.5.1">If Key Binding is required<a href="#section-6-2.5.1" class="pilcrow">¶</a></p>
 <ol start="1" type="1" class="compact type-1" id="section-6-2.5.2">
-<li id="section-6-2.5.2.1">If the credential is a dSD-JWT (without Key Binding), the Verifier MUST reject the presentation, as per <a href="https://rfc-editor.org/rfc/rfc9901#appendix-Section%207.3" class="relref">Section 7.3</a>.<a href="#section-6-2.5.2.1" class="pilcrow">¶</a>
+<li id="section-6-2.5.2.1">If the credential is a dSD-JWT (without Key Binding), the Verifier MUST reject the presentation, as per <span><a href="https://rfc-editor.org/rfc/rfc9901#section-7.3" class="relref">Section 7.3</a> of [<a href="#RFC9901" class="cite xref">RFC9901</a>]</span>.<a href="#section-6-2.5.2.1" class="pilcrow">¶</a>
 </li>
-            <li id="section-6-2.5.2.2">Follow step 5 of <a href="https://rfc-editor.org/rfc/rfc9901#appendix-Section%207.3" class="relref">Section 7.3</a> to verify the KB-JWT, using the final KB-SD-JWT to retrieve the Delegate Holder public key.<a href="#section-6-2.5.2.2" class="pilcrow">¶</a>
+            <li id="section-6-2.5.2.2">Follow step 5 of <span><a href="https://rfc-editor.org/rfc/rfc9901#section-7.3" class="relref">Section 7.3</a> of [<a href="#RFC9901" class="cite xref">RFC9901</a>]</span> to verify the KB-JWT, using the final KB-SD-JWT to retrieve the Delegate Holder public key.<a href="#section-6-2.5.2.2" class="pilcrow">¶</a>
 </li>
-            <li id="section-6-2.5.2.3">Calculate the digest over the final KB-SD-JWT+KB and its disclosures as described in <a href="https://rfc-editor.org/rfc/rfc9901#appendix-Section%204.3.1" class="relref">Section 4.3.1</a>, and verify that it matches the value of the <code>sd_hash</code> claim.<a href="#section-6-2.5.2.3" class="pilcrow">¶</a>
+            <li id="section-6-2.5.2.3">Calculate the digest over the final KB-SD-JWT+KB and its disclosures as described in <span><a href="https://rfc-editor.org/rfc/rfc9901#section-4.3.1" class="relref">Section 4.3.1</a> of [<a href="#RFC9901" class="cite xref">RFC9901</a>]</span>, and verify that it matches the value of the <code>sd_hash</code> claim.<a href="#section-6-2.5.2.3" class="pilcrow">¶</a>
 </li>
           </ol>
 </li>
@@ -1706,6 +1737,7 @@ document are to be interpreted as described in RFC 2119 <span>[<a href="#RFC2119
           <li class="compact" id="section-6.1-2.2">The Delegate Holder verifies <code>aud</code>, <code>nonce</code>, and <code>iat</code> against the delegation transaction, and (for "kb-sd-jwt+kb") verifies that <code>cnf</code> corresponds to its key.<a href="#section-6.1-2.2" class="pilcrow">¶</a>
 </li>
         </ul>
+<p id="section-6.1-3">The delegated credential MUST be a dSD-JWT. A Delegate Holder MUST reject a dSD-JWT+KB, as its final KB-JWT is not verified by these steps.<a href="#section-6.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -1870,7 +1902,7 @@ in <span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span>.<a href="#app
 </li>
           <li class="compact" id="appendix-A.2-3.4">Optional parameters: n/a<a href="#appendix-A.2-3.4" class="pilcrow">¶</a>
 </li>
-          <li class="compact" id="appendix-A.2-3.5">Encoding considerations: binary; A Key Binding SD-JWT is a SD-JWT; SD-JWT values are a series of base64url-encoded values (some of which may be the empty string) separated by period ('.') and tilde ('~') characters.<a href="#appendix-A.2-3.5" class="pilcrow">¶</a>
+          <li class="compact" id="appendix-A.2-3.5">Encoding considerations: binary; A Key Binding SD-JWT is an SD-JWT; SD-JWT values are a series of base64url-encoded values (some of which may be the empty string) separated by period ('.') and tilde ('~') characters.<a href="#appendix-A.2-3.5" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="appendix-A.2-3.6">Security considerations: See the Security Considerations section of [[ this specification ]] and <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span>.<a href="#appendix-A.2-3.6" class="pilcrow">¶</a>
 </li>
@@ -1916,7 +1948,7 @@ in <span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span>.<a href="#app
 </li>
           <li class="compact" id="appendix-A.2-5.4">Optional parameters: n/a<a href="#appendix-A.2-5.4" class="pilcrow">¶</a>
 </li>
-          <li class="compact" id="appendix-A.2-5.5">Encoding considerations: binary; A Key Binding SD-JWT+KB is a SD-JWT+KB; SD-JWT values are a series of base64url-encoded values (some of which may be the empty string) separated by period ('.') and tilde ('~') characters.<a href="#appendix-A.2-5.5" class="pilcrow">¶</a>
+          <li class="compact" id="appendix-A.2-5.5">Encoding considerations: binary; A Key Binding SD-JWT+KB is an SD-JWT+KB; SD-JWT values are a series of base64url-encoded values (some of which may be the empty string) separated by period ('.') and tilde ('~') characters.<a href="#appendix-A.2-5.5" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="appendix-A.2-5.6">Security considerations: See the Security Considerations section of [[ this specification ]] and <span>[<a href="#RFC9901" class="cite xref">RFC9901</a>]</span>.<a href="#appendix-A.2-5.6" class="pilcrow">¶</a>
 </li>
@@ -1969,22 +2001,33 @@ in <span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span>.<a href="#app
       <h2 id="name-document-history">
 <a href="#appendix-C" class="section-number selfRef">Appendix C. </a><a href="#name-document-history" class="section-name selfRef">Document History</a>
       </h2>
-<p id="appendix-C-1">-00<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<p id="appendix-C-1">-01<a href="#appendix-C-1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="appendix-C-2.1">Initial Working Group Draft (adopted from draft-gco-oauth-delegate-sd-jwt)<a href="#appendix-C-2.1" class="pilcrow">¶</a>
+<li class="compact" id="appendix-C-2.1">require <code>exp</code> in every KB-SD-JWT<a href="#appendix-C-2.1" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="appendix-C-2.2">require security claims to be in the base KB-SD-JWT payload and not selectively disclosable<a href="#appendix-C-2.2" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="appendix-C-2.3">add Validity Period section<a href="#appendix-C-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="appendix-C-2.4">editorial fixes<a href="#appendix-C-2.4" class="pilcrow">¶</a>
 </li>
       </ul>
-<p id="appendix-C-3">[[ pre Working Group Adoption: ]]<a href="#appendix-C-3" class="pilcrow">¶</a></p>
-<p id="appendix-C-4">-01<a href="#appendix-C-4" class="pilcrow">¶</a></p>
+<p id="appendix-C-3">-00<a href="#appendix-C-3" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="appendix-C-5.1">editorial fixes<a href="#appendix-C-5.1" class="pilcrow">¶</a>
-</li>
-        <li class="compact" id="appendix-C-5.2">change kb+sd-jwt+kb to kb-sd-jwt+kb<a href="#appendix-C-5.2" class="pilcrow">¶</a>
+<li class="compact" id="appendix-C-4.1">Initial Working Group Draft (adopted from draft-gco-oauth-delegate-sd-jwt)<a href="#appendix-C-4.1" class="pilcrow">¶</a>
 </li>
       </ul>
-<p id="appendix-C-6">-00<a href="#appendix-C-6" class="pilcrow">¶</a></p>
+<p id="appendix-C-5">[[ pre Working Group Adoption: ]]<a href="#appendix-C-5" class="pilcrow">¶</a></p>
+<p id="appendix-C-6">-01<a href="#appendix-C-6" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="appendix-C-7.1">Initial Version<a href="#appendix-C-7.1" class="pilcrow">¶</a>
+<li class="compact" id="appendix-C-7.1">editorial fixes<a href="#appendix-C-7.1" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="appendix-C-7.2">change kb+sd-jwt+kb to kb-sd-jwt+kb<a href="#appendix-C-7.2" class="pilcrow">¶</a>
+</li>
+      </ul>
+<p id="appendix-C-8">-00<a href="#appendix-C-8" class="pilcrow">¶</a></p>
+<ul class="compact">
+<li class="compact" id="appendix-C-9.1">Initial Version<a href="#appendix-C-9.1" class="pilcrow">¶</a>
 </li>
       </ul>
 </section>
