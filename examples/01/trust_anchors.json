@@ -10,5 +10,11 @@
     "crv": "P-256",
     "x": "1y-KFtv2_DMC3mmtXKqGL82AWvL4pEE-wX1OukrkpAk",
     "y": "rrJZLseZtu5SC9kzLvt5OdShV-yAkfRfwzmhuXrhRdI"
+  },
+  "agent-key-1": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "BJS-pgDQ9kzyY1pJus2_eIFy2OtyCHgk8I6FTXOOXLk",
+    "y": "yDzeKYFFhVFXeDnf2JItju2e0UyU_2iOqXkLu-XnJFM"
   }
 }

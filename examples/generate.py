@@ -9,6 +9,9 @@ reproduces the committed files byte for byte.
 
 Demonstration keys are derived from small integers and MUST NOT be used
 anywhere outside this example.
+
+The self-check below raises GenerationError rather than using `assert`, so
+`python -O` does not disable it.
 """
 import base64, hashlib, json
 from pathlib import Path
@@ -18,6 +21,17 @@ from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 
 OUT = Path(__file__).resolve().parent / '01'
 NOW = 1793602800  # fixed demonstration epoch
+
+
+class GenerationError(Exception):
+    """Raised when the generator's own self-check fails."""
+
+
+def require(condition, message):
+    # Not `assert`: the self-check must still run under `python -O`.
+    if not condition:
+        raise GenerationError(message)
+    return condition
 
 def js(v): return json.dumps(v, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()
 def b64(data): return base64.urlsafe_b64encode(data).decode().rstrip('=')
@@ -40,14 +54,35 @@ def sign(header, payload, private):
 def decode(jwt):
     h,p,s=jwt.split('.')
     return json.loads(un64(h)),json.loads(un64(p)),(h+'.'+p).encode(),un64(s)
-def check(jwt, public, typ):
+def check(jwt, public, typ, require_exp=True, bound_exp=None, bound_nbf=None):
     h,p,data,signature=decode(jwt)
-    assert h['typ']==typ and h['alg']=='ES256', (h['typ'], typ)
-    assert len(signature)==64
+    require(h['typ']==typ, f'typ is {h["typ"]!r}, expected {typ!r}')
+    require(h['alg']=='ES256', f'alg is {h["alg"]!r}, expected ES256')
+    require(len(signature)==64, 'signature is not 64 bytes')
     r=int.from_bytes(signature[:32],'big');s=int.from_bytes(signature[32:],'big')
     public.verify(encode_dss_signature(r,s),data,ec.ECDSA(hashes.SHA256()))
-    assert p['iat'] <= NOW <= p['exp']
+    check_validity(p, typ, require_exp, bound_exp, bound_nbf)
     return p
+
+def check_validity(payload, what, require_exp=True, bound_exp=None, bound_nbf=None):
+    # The draft's Validity Period rules, applied to what this generator emits.
+    # iat records when the delegation was created, not the start of its
+    # validity, so it is not used as a lower bound here.
+    if require_exp:
+        require('exp' in payload, f'{what} has no exp; exp is REQUIRED in every KB-SD-JWT')
+    exp=payload.get('exp')
+    if exp is not None:
+        require(NOW < exp, f'{what} exp {exp} is not after the demonstration epoch {NOW}')
+        if bound_exp is not None:
+            require(exp <= bound_exp, f'{what} exp {exp} widens a preceding exp {bound_exp}')
+    nbf=payload.get('nbf')
+    if nbf is not None and bound_nbf is not None:
+        require(nbf >= bound_nbf, f'{what} nbf {nbf} widens a preceding nbf {bound_nbf}')
+    effective_nbf = nbf if nbf is not None else bound_nbf
+    if effective_nbf is not None:
+        require(NOW >= effective_nbf, f'{what} is not yet valid at the demonstration epoch')
+    tightest = exp if bound_exp is None else (bound_exp if exp is None else min(exp, bound_exp))
+    return tightest, effective_nbf
 
 def disclosure(salt, name, value):
     enc=b64(js([salt,name,value]))
@@ -117,50 +152,83 @@ merchant=l1_present+'~'+l2_for_merchant+'~'+l3b+'~'+l3b_d+'~'
 holder_to_agent=l1_present+'~'+l2+'~'+l2_dp+'~'+pay_d+'~'+checkout_d+'~'
 
 def verify_disclosure(encoded, digest_expected):
-    assert digest(encoded.encode('ascii'))==digest_expected
+    require(digest(encoded.encode('ascii'))==digest_expected,
+            'disclosure digest does not match the value committed to in _sd')
     return json.loads(un64(encoded))
 
 def array_element_digest(element):
     # Every delegate_payload entry must be an Array Disclosure digest object,
     # not a bare digest string.
-    assert isinstance(element, dict) and list(element)==['...'], element
-    assert isinstance(element['...'], str)
+    require(isinstance(element, dict) and list(element)==['...'],
+            f'delegate_payload entry {element!r} is not an Array Disclosure digest object')
+    require(isinstance(element['...'], str), 'delegate_payload digest is not a string')
     return element['...']
 
+SECURITY_CLAIMS = ('cnf','iat','exp','nbf','aud','nonce','sd_hash','issuer_jwt_hash')
+
+def check_base_payload_claims(payload, what):
+    # The security claims must sit in the base payload, never behind a
+    # Disclosure. This generator emits no top-level _sd on a KB-SD-JWT, so the
+    # check is that it stays that way.
+    require('_sd' not in payload,
+            f'{what} has a top-level _sd; the security claims must not be disclosable')
+    for name in SECURITY_CLAIMS:
+        require(name not in payload.get('_sd', []), f'{what} discloses {name}')
+    require('exp' in payload, f'{what} has no exp')
+    require('iat' in payload, f'{what} has no iat')
+
 def verify_all():
-    p1=check(l1,verify_key(ISSUER),'sd+jwt')
-    assert email_hash in p1['_sd'];verify_disclosure(email_d,email_hash)
-    p2=check(l2,verify_key(HOLDER),'kb-sd-jwt+kb')
-    assert p1['cnf']['jwk']==jwk(HOLDER)
+    # The initial SD-JWT need not carry exp, but this example's does.
+    p1=check(l1,verify_key(ISSUER),'sd+jwt',require_exp=False)
+    bound_exp,bound_nbf=check_validity(p1,'SD-JWT',require_exp=False)
+    require(email_hash in p1['_sd'], 'the email digest is not committed to in _sd')
+    verify_disclosure(email_d,email_hash)
+
+    p2=check(l2,verify_key(HOLDER),'kb-sd-jwt+kb',bound_exp=bound_exp,bound_nbf=bound_nbf)
+    check_base_payload_claims(p2,'L2 KB-SD-JWT')
+    l2_exp,l2_nbf=check_validity(p2,'L2 KB-SD-JWT',bound_exp=bound_exp,bound_nbf=bound_nbf)
+    require(p1['cnf']['jwk']==jwk(HOLDER), 'the SD-JWT cnf does not name the Holder key')
     # Per PR #15 cnf for a KB-SD-JWT+KB lives in the base payload, not the Delegate Payload.
-    assert p2['cnf']['jwk']==jwk(AGENT)
-    assert p2['sd_hash']==sd_hash(l1_present)
-    assert array_element_digest(p2['delegate_payload'][0])==l2_dp_hash
+    require(p2['cnf']['jwk']==jwk(AGENT), 'the L2 cnf does not name the Delegate Holder key')
+    require(p2['sd_hash']==sd_hash(l1_present), 'the L2 sd_hash does not bind the SD-JWT')
+    require(array_element_digest(p2['delegate_payload'][0])==l2_dp_hash,
+            'the L2 delegate_payload digest does not match its disclosure')
     dp=verify_disclosure(l2_dp,l2_dp_hash)[1]
-    assert 'cnf' not in dp
-    assert pay_hash in dp['_sd'] and checkout_hash in dp['_sd']
-    assert verify_disclosure(pay_d,pay_hash)[1]=='payment_mandate'
-    assert verify_disclosure(checkout_d,checkout_hash)[1]=='checkout_mandate'
-    pa=check(l3a,verify_key(AGENT),'kb+sd-jwt')
-    pb=check(l3b,verify_key(AGENT),'kb+sd-jwt')
-    assert pa['aud']=='https://network.example.test' and pb['aud']=='https://merchant.example.test'
-    assert pa['sd_hash']==sd_hash(l2_for_network)
-    assert pb['sd_hash']==sd_hash(l2_for_merchant)
-    assert verify_disclosure(
-        l3a_d,array_element_digest(pa['delegate_payload'][0]))[1]['transaction_id']==transaction_hash
-    assert verify_disclosure(
-        l3b_d,array_element_digest(pb['delegate_payload'][0]))[1]['checkout_hash']==transaction_hash
+    require('cnf' not in dp, 'the Delegate Payload must not carry cnf')
+    require(pay_hash in dp['_sd'] and checkout_hash in dp['_sd'],
+            'the mandate digests are not committed to in the Delegate Payload _sd')
+    require(verify_disclosure(pay_d,pay_hash)[1]=='payment_mandate', 'unexpected payment claim name')
+    require(verify_disclosure(checkout_d,checkout_hash)[1]=='checkout_mandate',
+            'unexpected checkout claim name')
+
+    pa=check(l3a,verify_key(AGENT),'kb+sd-jwt',bound_exp=l2_exp,bound_nbf=l2_nbf)
+    pb=check(l3b,verify_key(AGENT),'kb+sd-jwt',bound_exp=l2_exp,bound_nbf=l2_nbf)
+    for label,p in (('L3 payment',pa),('L3 checkout',pb)):
+        check_base_payload_claims(p,label)
+    require(pa['aud']=='https://network.example.test', 'the payment presentation names the wrong aud')
+    require(pb['aud']=='https://merchant.example.test', 'the checkout presentation names the wrong aud')
+    require(pa['sd_hash']==sd_hash(l2_for_network), 'the payment sd_hash does not bind its L2')
+    require(pb['sd_hash']==sd_hash(l2_for_merchant), 'the checkout sd_hash does not bind its L2')
+    require(verify_disclosure(
+        l3a_d,array_element_digest(pa['delegate_payload'][0]))[1]['transaction_id']==transaction_hash,
+        'the payment mandate does not reference the checkout digest')
+    require(verify_disclosure(
+        l3b_d,array_element_digest(pb['delegate_payload'][0]))[1]['checkout_hash']==transaction_hash,
+        'the checkout mandate does not reference the checkout digest')
     merchant_checkout=check(checkout_jwt,verify_key(MERCHANT),'JWT')
-    assert merchant_checkout['currency']=='JPY'
-    assert l3_payment['payment_amount']['amount']<=payment['payment_amount']['max_amount']
-    assert l3_checkout['line_items'][0]['sku'] in [x['sku'] for x in checkout['allowed_items']]
-    assert pay_d not in l2_for_merchant and checkout_d not in l2_for_network
+    require(merchant_checkout['currency']=='JPY', 'the checkout JWT currency changed')
+    require(l3_payment['payment_amount']['amount']<=payment['payment_amount']['max_amount'],
+            'the presented amount exceeds the delegated maximum')
+    require(l3_checkout['line_items'][0]['sku'] in [x['sku'] for x in checkout['allowed_items']],
+            'the presented sku is not among the delegated allowed_items')
+    require(pay_d not in l2_for_merchant and checkout_d not in l2_for_network,
+            'a mandate disclosure leaked into the other Verifier\'s serialization')
     # Every chain boundary uses exactly one empty component.
     for chain in (holder_to_agent, network, merchant):
-        assert '~~~' not in chain and chain.endswith('~')
+        require('~~~' not in chain and chain.endswith('~'), 'malformed chain boundary')
     return True
 
-assert verify_all()
+verify_all()
 
 OUT.mkdir(parents=True, exist_ok=True)
 def wrap(s, n=68):
@@ -178,11 +246,14 @@ def disclosures_md(items):
                    f'{json.dumps(contents, indent=2, ensure_ascii=False)}\n```\n')
     return '\n'.join(out)
 
-# Trust anchors for the independent verifier: only the keys a Verifier must know out
-# of band. Every other key in the chain is reached through a cnf claim.
+# Keys a party to this example knows out of band: the Issuer (every Verifier),
+# the merchant (the application-level check) and the Delegate Holder's own key,
+# which only it uses, to check the cnf of the delegation it receives. Every
+# other key in the chain is reached through a cnf claim.
 write_json('trust_anchors.json', {
     'issuer-key-1': jwk(ISSUER),
     'merchant-key-1': jwk(MERCHANT),
+    'agent-key-1': jwk(AGENT),
 })
 
 write_json('sd_jwt_header.json', decode(l1)[0])

@@ -53,9 +53,11 @@ generator:
 
 ### Trust anchors and the `cnf` chain
 
-`01/trust_anchors.json` holds the only two public keys a Verifier must know out
-of band: the Issuer key, and the merchant key used by the application-level
-check. Every other key is reached through the chain itself.
+`01/trust_anchors.json` holds the public keys a party to this example knows out
+of band: the Issuer key, the merchant key used by the application-level check,
+and the Delegate Holder's own key, which only the Delegate Holder uses, to check
+the `cnf` of the delegation it receives. A Verifier needs the first two. Every
+other key is reached through the chain itself.
 
 The Issuer-signed JWT's `cnf` gives the key that must verify the first
 KB-SD-JWT; that KB-SD-JWT's `cnf` gives the key that must verify the next
@@ -64,7 +66,9 @@ signature, which is what makes the delegation relationship load-bearing rather
 than decorative.
 
 `cnf` for a KB-SD-JWT+KB lives in the **base KB-SD-JWT payload**, not in the
-Delegate Payload — see the caveat below on draft alignment.
+Delegate Payload, as
+[Security Claim Semantics](../draft-ietf-oauth-delegate-sd-jwt.md) requires of
+every security claim.
 
 ### What `verify.py` checks
 
@@ -74,33 +78,97 @@ Delegate Payload — see the caveat below on draft alignment.
 | `typ` | `sd+jwt`, `kb-sd-jwt+kb` for every non-final component, `kb+sd-jwt` or `kb-sd-jwt+kb` for the final one |
 | Disclosures | RFC 9901 decoding, digest recomputation, `_sd` membership, Array Disclosure `{"...": digest}` form, exactly one disclosed `delegate_payload` element |
 | Binding | `sd_hash` or `issuer_jwt_hash` recomputed from the serialized predecessor; both presentations bound to different Verifier-specific serializations |
-| Delegation | `cnf` to next-signer correspondence, `aud` and `nonce` present per step, optional expected-audience pinning |
-| Validity | `iat`/`exp` evaluated at the anchored epoch, and the monotonic narrowing of `exp` and `nbf` across the chain |
+| Delegation | `cnf` to next-signer correspondence, `aud` and `nonce` present per step |
+| Validity period | `exp` REQUIRED in every KB-SD-JWT and optional on the initial SD-JWT; the evaluation time strictly before `exp` and at or after `nbf`; `exp` never later and `nbf` never earlier than any preceding component's; a component without `nbf` still bound by every preceding `nbf`; `iat` never treated as the start of validity |
+| Security claims | `cnf`, `iat`, `exp`, `nbf`, `aud`, `nonce`, `sd_hash` and `issuer_jwt_hash` present directly in the base KB-SD-JWT payload; rejected when introduced by a Disclosure at the top level; claims of the same name inside a Delegate Payload unaffected |
 | Structure | one empty component per boundary, no `~~~`, dSD-JWT distinguished from dSD-JWT+KB, final component placement |
 | Selective disclosure | the payment presentation discloses only the payment claim, the checkout presentation only the checkout claim |
 | Application | the two presentations reference the same transaction digest, the amount is within the delegated maximum, line items are within the delegated allow-list |
 
-The application checks are kept in separate functions. They exercise this
-example's own content and are **not** normative requirements of Delegate SD-JWT.
+The application checks, and the expectation that each delegation step names a
+particular audience, are kept in separate functions. They exercise this
+example's own script and are **not** normative requirements of Delegate SD-JWT.
 
 Checks raise `VerificationError` rather than using `assert`, so `python -O`
 does not disable them.
 
+### Verifier and Delegate Holder
+
+The draft gives the two roles different checks, and `verify.py` separates them.
+
+| | Verifier (`verify_chain`) | Delegate Holder (`verify_delegation_receipt`) |
+| :--- | :--- | :--- |
+| `aud` of a past step | present, but **not** required to name the Verifier | — |
+| `nonce` of a past step | present, but **not** required to be the Verifier's challenge | — |
+| `iat` of a past step | no creation-time window applied | — |
+| `aud` of the new KB-SD-JWT | — | must name this Delegate Holder |
+| `nonce` of the new KB-SD-JWT | — | must be the challenge it issued |
+| `iat` of the new KB-SD-JWT | — | must fit the delegation transaction |
+| `cnf` of the new KB-SD-JWT+KB | — | must be this Delegate Holder's own key |
+| `delegate_payload` elements | exactly one disclosed | one **or more** disclosed |
+| Format | dSD-JWT | dSD-JWT; a dSD-JWT+KB is refused |
+
+Requiring a past step's `aud` or `nonce` to match the Verifier would break the
+chain for everyone but the first Delegate Holder, which is why the draft
+forbids it.
+
+### What this verifier is not
+
+`verify.py` verifies these examples. It is not a general RFC 9901
+implementation. It supports ES256 and SHA-256 only, and it does not process a
+dSD-JWT+KB's final KB-JWT — a dSD-JWT+KB is refused outright rather than
+reported as verified with that component unchecked.
+
 ## Negative tests
 
-`test_verify.py` mutates the serialized tokens — the committed bytes, not any
-generator variable — and asserts the verifier rejects them: tampered `sd_hash`,
+`test_verify.py` works two ways.
+
+**Mutating the committed tokens.** The bytes as committed, not any generator
+variable, are edited and the verifier must reject them: tampered `sd_hash`,
 tampered disclosure values, tampered signatures, wrong `typ`, unsecured `alg`,
 mismatched `cnf`, a KB-SD-JWT+KB with no `cnf`, swapped per-Verifier
 disclosures, a chain assembled from the other Verifier's component, bare
-digests in `delegate_payload`, broken `~` boundaries, truncated chains,
-unexpected `aud`, and expired components.
+digests in `delegate_payload`, broken `~` boundaries and truncated chains.
 
 Signature verification runs before the semantic checks, so editing a signed
 claim is reported as a signature failure. These tests therefore assert that the
-mutation is rejected, and the semantic rules that tampering cannot reach
+mutation is rejected at all, and the rules that tampering cannot reach
 (Array Disclosure form, boundary grouping, digest recomputation, `typ` per
 position) are covered by direct tests of those functions.
+
+**Building correctly signed chains that break a rule.** A semantic rule cannot
+be tested by editing a signed payload, because the signature fails first and
+the rule is never reached. These cases therefore build their own chain with
+test-only keys (`make_chain`), sign it properly, recompute every `sd_hash`, and
+assert both that it is rejected *and* that the rejection is not a signature
+failure. The keys live in the test file; `verify.py` still reads nothing from
+the generator and holds no private key.
+
+| Case | Expected |
+| :--- | :--- |
+| KB-SD-JWT without `exp` | Reject |
+| `exp` later than a preceding `exp` | Reject |
+| `exp` before the evaluation time | Reject |
+| `exp` equal to the evaluation time | Reject |
+| `nbf` after the evaluation time | Reject |
+| `nbf` equal to the evaluation time | Accept |
+| `nbf` earlier than a preceding `nbf` | Reject |
+| preceding `nbf` in the future, `nbf` omitted | Reject |
+| preceding `nbf` valid, `nbf` omitted | Accept |
+| initial SD-JWT without `exp` | Accept |
+| security claim disclosed at the KB-SD-JWT top level | Reject |
+| application claim of the same name inside the Delegate Payload | Accept |
+| ordinary (non-security) claim disclosed at the top level | Accept |
+| Delegate Holder: `nonce` is not the challenge it issued | Reject |
+| Delegate Holder: `aud` names someone else | Reject |
+| Delegate Holder: `cnf` names another key | Reject |
+| Delegate Holder: a dSD-JWT+KB is received | Reject |
+| Verifier: a past step's `aud` differs from the Verifier | Accept |
+| Verifier: a past step's `iat` is old but within the validity period | Accept |
+
+Each Accept case satisfies every other requirement. The rules are also
+exercised in isolation through direct tests of `check_validity_period`, which
+is where the inherited-`nbf` bound is pinned down without the chain around it.
 
 ## Layout
 
@@ -109,7 +177,7 @@ position) are covered by direct tests of those functions.
 | `generate.py` | Deterministic generator and self-check |
 | `verify.py` | Independent verifier |
 | `test_verify.py` | Negative tests |
-| `01/trust_anchors.json` | Issuer and merchant public JWKs |
+| `01/trust_anchors.json` | Issuer, merchant and Delegate Holder public JWKs |
 | `01/sd_jwt_header.json` | Issuer-signed JWT protected header (`typ: sd+jwt`) |
 | `01/sd_jwt_payload.json` | Issuer-signed JWT payload |
 | `01/issuer_disclosures.md` | Disclosure for the Issuer-signed JWT |
@@ -131,17 +199,19 @@ Both presentations reuse the same terminal protected header, so
 
 ## Caveats
 
-**Draft alignment.** These artifacts place `cnf` and the other security claims
-in the base KB-SD-JWT payload, following
-[PR #15](https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/15). Until that
-PR merges, the Terms and Definitions entry for KB-SD-JWT+KB on `main` still
-says the Delegate Payload carries `cnf`, so the example and that entry disagree.
-The `## Examples` section of the draft and everything under `examples/` follow
-PR #15; nothing here changes a normative requirement.
+**Draft alignment.** These artifacts follow the draft as it now stands on
+`main`: `cnf` and the other security claims sit in the base KB-SD-JWT payload
+and are not selectively disclosable
+([PR #15](https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/15)), and the
+validity period rules and the separation of the Verifier's and Delegate
+Holder's checks are those of
+[PR #20](https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/20). Nothing
+under `examples/` changes a normative requirement.
 
 **Demonstration values.** Keys are derived from small integers and must not be
 used outside this example. Timestamps are anchored rather than current, so the
-example's `exp` values are evaluated against the anchored epoch.
+example's `exp` and `nbf` values are evaluated against the anchored epoch
+(`EVALUATION_TIME` in `verify.py`) and not against the wall clock.
 
 **Application content.** Claim names and `vct` values below the
 `delegate_payload` level are illustrative and are not defined by this

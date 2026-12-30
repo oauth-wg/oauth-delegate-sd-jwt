@@ -292,9 +292,9 @@ A Holder or Delegate Holder creating a KB-SD-JWT MUST set its `exp`, and its `nb
 
 This section works one chain through issuance, delegation and presentation. It uses a single delegation, so the chain is `SD-JWT ~~ KB-SD-JWT+KB ~~ KB-SD-JWT`, and both presentations are dSD-JWTs: the Delegate Holder is the final party, so no delegate KB-JWT is appended.
 
-The whole example is non-normative. Its keys and timestamps are fixed demonstration values, and the claim names and `vct` values below the Delegate Payload level are illustrative rather than defined by this specification. The example is shaped like a payment delegation because that is the use case introduced in (#introduction), but the structures are not canonical to any payment protocol and are not intended to track one.
+The whole example is non-normative. Its keys and timestamps are fixed demonstration values, and the claim names and `vct` values below the Delegate Payload level are illustrative rather than defined by this specification. The example is shaped like a payment delegation because that is the use case given in the Introduction, but the structures are not canonical to any payment protocol and are not intended to track one.
 
-The example is verified by a separate program that reads the serialized tokens back from disk and recomputes every digest itself, so a Verifier implementation can be checked against the same bytes.
+The example is verified by a separate program that reads the serialized tokens back from disk and recomputes every digest itself, so a Verifier implementation can be checked against the same bytes. That program also checks the claim placement rules of (#claim-semantics) and the validity period rules of (#validity-period), and keeps the checks a Verifier makes separate from the additional checks described in Verification by a Delegate Holder.
 
 ### Issuance
 
@@ -320,7 +320,7 @@ To delegate, the Holder signs a KB-SD-JWT over the SD-JWT it received. Because a
 <{{examples/01/kb_sd_jwt_header.json}}
 Figure: KB-SD-JWT+KB Protected Header {#ex-kb-sd-jwt-header}
 
-(#ex-kb-sd-jwt-payload) is the KB-SD-JWT+KB payload. The security claims sit here rather than in the Delegate Payload: `cnf` names the Delegate Holder key that signs the next component, `aud` and `nonce` identify this delegation step, and `sd_hash` is computed over (#ex-sd-jwt-issuance) including its disclosure, binding this layer to what the Holder actually received. `exp` is earlier than the Issuer-signed JWT's, so the validity window narrows across the chain.
+(#ex-kb-sd-jwt-payload) is the KB-SD-JWT+KB payload. The security claims of (#claim-semantics) sit here, directly in the base payload and not behind a Disclosure: `cnf` names the Delegate Holder key that signs the next component, `aud` and `nonce` identify this delegation step, and `sd_hash` is computed over (#ex-sd-jwt-issuance) including its disclosure, binding this layer to what the Holder actually received. `exp` is required here and is earlier than the Issuer-signed JWT's, so the validity period narrows across the chain as (#validity-period) requires; this example sets no `nbf`.
 
 <{{examples/01/kb_sd_jwt_payload.json}}
 Figure: KB-SD-JWT+KB Payload {#ex-kb-sd-jwt-payload}
@@ -346,7 +346,7 @@ The terminal KB-SD-JWT is the last component of the chain, so its protected head
 <{{examples/01/presentation_kb_header.json}}
 Figure: Terminal KB-SD-JWT Protected Header {#ex-presentation-kb-header}
 
-(#ex-presentation-payment-kb) is the terminal KB-SD-JWT payload for the first Verifier. Its `sd_hash` covers the preceding KB-SD-JWT+KB *as presented to this Verifier* — that is, with only that Verifier's disclosure attached. A chain assembled for one Verifier therefore does not verify at another.
+(#ex-presentation-payment-kb) is the terminal KB-SD-JWT payload for the first Verifier. Its `sd_hash` covers the preceding KB-SD-JWT+KB *as presented to this Verifier* — that is, with only that Verifier's disclosure attached. A chain assembled for one Verifier therefore does not verify at another. This is a binding to the preceding component and its disclosures, not an audience binding: as (#claim-semantics) describes, `aud` is what names the recipient, and `exp` here is again no later than the preceding component's.
 
 <{{examples/01/presentation_payment_kb_payload.json}}
 Figure: Terminal KB-SD-JWT Payload {#ex-presentation-payment-kb}
