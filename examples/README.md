@@ -4,7 +4,7 @@ Worked example included by `draft-ietf-oauth-delegate-sd-jwt.md`, plus an
 independent verifier for it.
 
 ```sh
-python -m pip install 'cryptography>=42'
+python -m pip install 'cryptography>=43'
 
 python examples/generate.py                                 # (re)generate 01/
 python examples/verify.py                                   # verify 01/ independently
@@ -77,9 +77,9 @@ every security claim.
 | JWS | three-segment structure, `alg` is `ES256`, unsecured and symmetric algorithms rejected, signature verified against the key from the preceding `cnf` |
 | `typ` | `sd+jwt`, `kb-sd-jwt+kb` for every non-final component, `kb+sd-jwt` or `kb-sd-jwt+kb` for the final one |
 | Disclosures | RFC 9901 decoding, digest recomputation, `_sd` membership, Array Disclosure `{"...": digest}` form, exactly one disclosed `delegate_payload` element |
-| Binding | `sd_hash` or `issuer_jwt_hash` recomputed from the serialized predecessor; both presentations bound to different Verifier-specific serializations |
+| Binding | `sd_hash` or `issuer_jwt_hash` recomputed from the serialized predecessor; replacing a predecessor with the serialization prepared for the other Verifier makes `sd_hash` verification fail. This binds a component to its predecessor, not to an audience — `aud` does that |
 | Delegation | `cnf` to next-signer correspondence, `aud` and `nonce` present per step |
-| Validity period | `exp` REQUIRED in every KB-SD-JWT and optional on the initial SD-JWT; the evaluation time strictly before `exp` and at or after `nbf`; `exp` never later and `nbf` never earlier than any preceding component's; a component without `nbf` still bound by every preceding `nbf`; `iat` never treated as the start of validity |
+| Validity period | `exp`, `nbf` and `iat` well formed as RFC 7519 NumericDates when present, with absence distinguished from `null`; `exp` REQUIRED in every KB-SD-JWT and optional on the initial SD-JWT; an `exp` or `nbf` recovered from a Disclosure on the initial SD-JWT applied as a bound; the evaluation time strictly before `exp` and at or after `nbf`; `exp` never later and `nbf` never earlier than any preceding component's; a component without `nbf` still bound by every preceding `nbf`; `iat` never treated as the start of validity |
 | Security claims | `cnf`, `iat`, `exp`, `nbf`, `aud`, `nonce`, `sd_hash` and `issuer_jwt_hash` present directly in the base KB-SD-JWT payload; rejected when introduced by a Disclosure at the top level; claims of the same name inside a Delegate Payload unaffected |
 | Structure | one empty component per boundary, no `~~~`, dSD-JWT distinguished from dSD-JWT+KB, final component placement |
 | Selective disclosure | the payment presentation discloses only the payment claim, the checkout presentation only the checkout claim |

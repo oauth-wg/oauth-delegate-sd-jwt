@@ -4,7 +4,7 @@
 Deterministic: fixed demonstration keys and a fixed epoch, so re-running
 reproduces the committed files byte for byte.
 
-    python -m pip install 'cryptography>=42'
+    python -m pip install 'cryptography>=43'
     python examples/generate.py
 
 Demonstration keys are derived from small integers and MUST NOT be used
@@ -13,7 +13,7 @@ anywhere outside this example.
 The self-check below raises GenerationError rather than using `assert`, so
 `python -O` does not disable it.
 """
-import base64, hashlib, json
+import base64, hashlib, json, math
 from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives import hashes
@@ -64,18 +64,31 @@ def check(jwt, public, typ, require_exp=True, bound_exp=None, bound_nbf=None):
     check_validity(p, typ, require_exp, bound_exp, bound_nbf)
     return p
 
+def numeric_date(payload, name, what):
+    # RFC 7519 NumericDate: a JSON number of seconds since the epoch. Absence
+    # and null are different; a present claim that is not a number is an error.
+    if name not in payload:
+        return None
+    value=payload[name]
+    require(isinstance(value,(int,float)) and not isinstance(value,bool),
+            f'{what} {name} is {value!r}, which is not a NumericDate')
+    require(not isinstance(value,float) or math.isfinite(value),
+            f'{what} {name} is {value!r}, which is not a finite NumericDate')
+    return value
+
 def check_validity(payload, what, require_exp=True, bound_exp=None, bound_nbf=None):
     # The draft's Validity Period rules, applied to what this generator emits.
     # iat records when the delegation was created, not the start of its
-    # validity, so it is not used as a lower bound here.
+    # validity, so its type is checked but it is not used as a lower bound.
+    numeric_date(payload,'iat',what)
     if require_exp:
         require('exp' in payload, f'{what} has no exp; exp is REQUIRED in every KB-SD-JWT')
-    exp=payload.get('exp')
+    exp=numeric_date(payload,'exp',what)
     if exp is not None:
         require(NOW < exp, f'{what} exp {exp} is not after the demonstration epoch {NOW}')
         if bound_exp is not None:
             require(exp <= bound_exp, f'{what} exp {exp} widens a preceding exp {bound_exp}')
-    nbf=payload.get('nbf')
+    nbf=numeric_date(payload,'nbf',what)
     if nbf is not None and bound_nbf is not None:
         require(nbf >= bound_nbf, f'{what} nbf {nbf} widens a preceding nbf {bound_nbf}')
     effective_nbf = nbf if nbf is not None else bound_nbf

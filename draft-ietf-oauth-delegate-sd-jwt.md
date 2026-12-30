@@ -346,7 +346,7 @@ The terminal KB-SD-JWT is the last component of the chain, so its protected head
 <{{examples/01/presentation_kb_header.json}}
 Figure: Terminal KB-SD-JWT Protected Header {#ex-presentation-kb-header}
 
-(#ex-presentation-payment-kb) is the terminal KB-SD-JWT payload for the first Verifier. Its `sd_hash` covers the preceding KB-SD-JWT+KB *as presented to this Verifier* — that is, with only that Verifier's disclosure attached. A chain assembled for one Verifier therefore does not verify at another. This is a binding to the preceding component and its disclosures, not an audience binding: as (#claim-semantics) describes, `aud` is what names the recipient, and `exp` here is again no later than the preceding component's.
+(#ex-presentation-payment-kb) is the terminal KB-SD-JWT payload for the first Verifier. Its `sd_hash` covers the preceding KB-SD-JWT+KB *as presented to this Verifier* — that is, with only that Verifier's disclosure attached. Replacing the preceding KB-SD-JWT+KB with the serialization prepared for the other Verifier therefore causes `sd_hash` verification to fail. This binds a component to its predecessor and that predecessor's disclosures; it is not an audience binding, which `aud` provides as described in (#claim-semantics). `exp` here is again no later than the preceding component's.
 
 <{{examples/01/presentation_payment_kb_payload.json}}
 Figure: Terminal KB-SD-JWT Payload {#ex-presentation-payment-kb}

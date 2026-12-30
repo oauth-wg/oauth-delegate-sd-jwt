@@ -119,7 +119,11 @@ class VerifierNegativeTests(unittest.TestCase):
         self.assertIn('sd_hash', message)
 
     def test_cross_verifier_chain_does_not_verify(self):
-        """A terminal KB-SD-JWT built for one Verifier must not accept the other's L2."""
+        """Swapping in the other Verifier's serialization breaks sd_hash.
+
+        The failure is of the binding to the preceding component, not of an
+        audience check: aud is what names a recipient.
+        """
         payment, trailing = split_components(load('presentation_payment.txt'))
         checkout, _ = split_components(load('presentation_checkout.txt'))
         swapped = [payment[0], checkout[1], payment[2]]
@@ -378,19 +382,34 @@ def make_chain(sd_jwt=None, steps=None, trailing_tilde=True):
     if steps is None:
         steps = [{}]
 
+    sd_jwt = dict(sd_jwt or {})
+    # Claims the Issuer makes selectively disclosable, and those of them the
+    # Holder withholds when presenting. RFC 9901 section 9.7 says exp and nbf
+    # should not be disclosable; these let the tests show what happens when an
+    # Issuer does it anyway.
+    disclose = sd_jwt.pop('disclose', {})
+    withhold = set(sd_jwt.pop('withhold', ()))
+
     sd_claims = {
         'iss': 'https://issuer.test', 'sub': 'user-1', 'iat': NOW, 'exp': NOW + YEAR,
         'vct': 'https://example.test/credentials/card',
         'cnf': {'jwk': test_jwk('holder')}, '_sd_alg': 'sha-256', '_sd': [],
     }
-    for name, value in (sd_jwt or {}).items():
+    for name, value in sd_jwt.items():
         if value is None:
             sd_claims.pop(name, None)
         else:
             sd_claims[name] = value
 
+    issuer_disclosures = []
+    for name, value in disclose.items():
+        encoded, digest = test_disclosure(f'salt-sd-{name}', name, value)
+        sd_claims['_sd'].append(digest)
+        if name not in withhold:
+            issuer_disclosures.append(encoded)
+
     groups = [[test_sign({'alg': 'ES256', 'typ': 'sd+jwt', 'kid': 'issuer-key-1'},
-                         sd_claims, 'issuer')]]
+                         sd_claims, 'issuer')] + issuer_disclosures]
 
     signer = 'holder'
     for index, step in enumerate(steps):
@@ -542,11 +561,100 @@ class ValidityPeriodTests(unittest.TestCase):
             {'iat': NOW + 10_000, 'exp': NOW + 20_000}, 'component', (None, None),
             require_exp=True)
 
-    def test_a_non_integer_exp_is_rejected(self):
-        with self.assertRaises(VerificationError) as caught:
-            verify.check_validity_period(
-                {'exp': 'soon'}, 'component', (None, None), require_exp=True)
-        self.assertIn('not an integer', str(caught.exception))
+    # --- NumericDate -------------------------------------------------------
+
+    def test_a_present_but_malformed_temporal_claim_is_rejected(self):
+        """RFC 7519 makes a NumericDate a JSON number; anything else is malformed."""
+        for name in ('exp', 'nbf', 'iat'):
+            for value in ('soon', None, True, False, [], {}, '1793602800'):
+                with self.subTest(claim=name, value=value):
+                    with self.assertRaises(VerificationError) as caught:
+                        verify.numeric_date({name: value}, name, 'component')
+                    self.assertIn('NumericDate', str(caught.exception))
+
+    def test_an_absent_temporal_claim_is_not_an_error(self):
+        """Absent and null are different: only the latter is malformed."""
+        self.assertIsNone(verify.numeric_date({}, 'exp', 'component'))
+        with self.assertRaises(VerificationError):
+            verify.numeric_date({'exp': None}, 'exp', 'component')
+
+    def test_a_non_integer_numeric_date_is_accepted(self):
+        """RFC 7519 allows a non-integer NumericDate."""
+        self.assertEqual(verify.numeric_date({'exp': 1793602800.5}, 'exp', 'x'), 1793602800.5)
+
+    def test_a_non_finite_numeric_date_is_rejected(self):
+        for value in (float('inf'), float('-inf'), float('nan')):
+            with self.subTest(value=value):
+                with self.assertRaises(VerificationError) as caught:
+                    verify.numeric_date({'exp': value}, 'exp', 'component')
+                self.assertIn('finite', str(caught.exception))
+
+    def test_a_malformed_exp_is_rejected_on_the_wire(self):
+        message = self.reject(steps=[{'extra': {'exp': 'soon'}}])
+        self.assertIn('NumericDate', message)
+
+    def test_a_null_exp_is_not_read_as_an_absent_exp(self):
+        """`exp: null` is present and malformed, not missing."""
+        message = self.reject(steps=[{'extra': {'exp': None}}])
+        self.assertIn('NumericDate', message)
+
+    def test_a_malformed_nbf_is_rejected_on_the_wire(self):
+        message = self.reject(steps=[{'extra': {'nbf': 'later'}}])
+        self.assertIn('NumericDate', message)
+
+    def test_a_malformed_iat_is_rejected_without_judging_its_freshness(self):
+        """A type check on iat is not a freshness check."""
+        message = self.reject(steps=[{'extra': {'iat': 'yesterday'}}])
+        self.assertIn('NumericDate', message)
+        self.assertNotIn('transaction', message)
+
+    def test_a_null_iat_is_rejected(self):
+        message = self.reject(steps=[{'extra': {'iat': None}}])
+        self.assertIn('NumericDate', message)
+
+    def test_check_temporal_claim_types_does_not_judge_values(self):
+        """Well-formed but long-expired values pass the type check."""
+        verify.check_temporal_claim_types(
+            {'iat': 1, 'exp': 2, 'nbf': 0}, 'component', require_iat=True)
+
+    # --- validity from the initial SD-JWT's Disclosures ---------------------
+
+    def test_a_disclosed_expired_exp_on_the_initial_sd_jwt_is_rejected(self):
+        """A bound that arrives through a Disclosure still binds."""
+        message = self.reject(
+            sd_jwt={'exp': None, 'disclose': {'exp': NOW - 1}},
+            steps=[{'exp': NOW + 10}])
+        self.assertIn('expired', message)
+
+    def test_a_disclosed_future_nbf_on_the_initial_sd_jwt_is_rejected(self):
+        message = self.reject(sd_jwt={'exp': None, 'disclose': {'nbf': NOW + 60}})
+        self.assertIn('not yet valid', message)
+
+    def test_a_disclosed_exp_narrows_the_bound_for_later_components(self):
+        message = self.reject(
+            sd_jwt={'exp': None, 'disclose': {'exp': NOW + 10}},
+            steps=[{'exp': NOW + 3600}])
+        self.assertIn('widen', message)
+
+    def test_a_disclosed_valid_exp_on_the_initial_sd_jwt_is_accepted(self):
+        result = self.accept(
+            sd_jwt={'exp': None, 'disclose': {'exp': NOW + 3600}},
+            steps=[{'exp': NOW + 600}])
+        self.assertEqual(result['layers'][0]['disclosed_claims']['exp'], NOW + 3600)
+        self.assertEqual(result['layers'][0]['effective_payload']['exp'], NOW + 3600)
+
+    def test_exp_both_signed_and_disclosed_is_rejected(self):
+        message = self.reject(
+            sd_jwt={'exp': NOW + 3600, 'disclose': {'exp': NOW + 7200}},
+            steps=[{'exp': NOW + 600}])
+        self.assertIn('both in the payload and in a Disclosure', message)
+
+    def test_an_undisclosed_exp_imposes_no_bound(self):
+        """Withholding the Disclosure is why RFC 9901 section 9.7 exists."""
+        result = self.accept(
+            sd_jwt={'exp': None, 'disclose': {'exp': NOW + 10}, 'withhold': ['exp']},
+            steps=[{'exp': NOW + 3600}])
+        self.assertNotIn('exp', result['layers'][0]['effective_payload'])
 
 
 class SecurityClaimDisclosureTests(unittest.TestCase):

@@ -25,7 +25,7 @@ It distinguishes two roles, as the draft does:
 * A Delegate Holder additionally checks the delegation it has just received
   against the transaction it took part in. See verify_delegation_receipt.
 
-    python -m pip install 'cryptography>=42'
+    python -m pip install 'cryptography>=43'
     python examples/verify.py
 
 Exits 0 when every check passes and non-zero otherwise. Checks raise
@@ -35,6 +35,7 @@ them.
 import base64
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -290,6 +291,38 @@ def resolve_kb_disclosures(kb_payload, delegate_payloads, disclosures, what):
 # the chain is valid only while every component is, and a delegation may only
 # narrow the window it inherits.
 
+def numeric_date(payload, name, what):
+    """Return a NumericDate claim, or None when the claim is absent.
+
+    [@!RFC7519] defines a NumericDate as a JSON number of seconds since the
+    epoch, so a non-integer value is allowed. Absence and `null` are
+    different: a claim that is present but is not a number is malformed, and
+    is reported as such rather than being read as a claim that was left out.
+    """
+    if name not in payload:
+        return None
+    value = payload[name]
+    require(isinstance(value, (int, float)) and not isinstance(value, bool),
+            f'{what} {name} is {value!r}, which is not a NumericDate')
+    require(not isinstance(value, float) or math.isfinite(value),
+            f'{what} {name} is {value!r}, which is not a finite NumericDate')
+    return value
+
+
+def check_temporal_claim_types(payload, what, require_iat):
+    """Check that iat, exp and nbf are well formed, without judging their values.
+
+    Validating the type of `iat` is not the same as checking its freshness:
+    the draft forbids a Verifier from applying a creation-time window to a
+    past delegation step, but a malformed `iat` is still malformed.
+    """
+    if require_iat:
+        require('iat' in payload, f'{what} has no iat')
+    numeric_date(payload, 'iat', what)
+    numeric_date(payload, 'exp', what)
+    numeric_date(payload, 'nbf', what)
+
+
 def check_validity_period(payload, what, bounds, require_exp, now=EVALUATION_TIME):
     """Check one component's window and return the bounds it passes on.
 
@@ -301,10 +334,8 @@ def check_validity_period(payload, what, bounds, require_exp, now=EVALUATION_TIM
     if require_exp:
         require('exp' in payload, f'{what} has no exp; exp is REQUIRED in every KB-SD-JWT')
 
-    exp = payload.get('exp')
+    exp = numeric_date(payload, 'exp', what)
     if exp is not None:
-        require(isinstance(exp, int) and not isinstance(exp, bool),
-                f'{what} exp is not an integer')
         # Strictly before: a component whose exp equals the evaluation time has
         # expired.
         require(now < exp, f'{what} has expired: exp {exp} is not after the evaluation time {now}')
@@ -313,10 +344,8 @@ def check_validity_period(payload, what, bounds, require_exp, now=EVALUATION_TIM
                     f'{what} exp {exp} is later than a preceding exp {previous_exp}; '
                     'a delegation must not widen the validity period')
 
-    nbf = payload.get('nbf')
+    nbf = numeric_date(payload, 'nbf', what)
     if nbf is not None:
-        require(isinstance(nbf, int) and not isinstance(nbf, bool),
-                f'{what} nbf is not an integer')
         if previous_nbf is not None:
             require(nbf >= previous_nbf,
                     f'{what} nbf {nbf} is earlier than a preceding nbf {previous_nbf}; '
@@ -367,12 +396,26 @@ def verify_chain(serialized, trust_anchors, what, allow_multiple_delegate_payloa
         sd_jwt_group[0], public_key_from_jwk(issuer_jwk, 'Issuer trust anchor'), f'{what} SD-JWT')
     require(header.get('typ') == SD_JWT,
             f'{what} SD-JWT typ is {header.get("typ")!r}, expected {SD_JWT!r}')
-    verify_sd_jwt_disclosures(payload, sd_jwt_group[1:], f'{what} SD-JWT')
+    disclosed = verify_sd_jwt_disclosures(payload, sd_jwt_group[1:], f'{what} SD-JWT')
 
+    # [@!RFC9901, section 9.7] says exp and nbf should not be made selectively
+    # disclosable. If an Issuer did so anyway and the Holder disclosed the
+    # claim, the bound it carries is real: the result of processing the
+    # Disclosure is applied, not dropped because it did not arrive in the
+    # signed payload.
+    effective = dict(payload)
+    for name in ('exp', 'nbf'):
+        if name in disclosed:
+            require(name not in payload,
+                    f'{what} SD-JWT carries {name} both in the payload and in a Disclosure')
+            effective[name] = disclosed[name]
+
+    check_temporal_claim_types(effective, f'{what} SD-JWT', require_iat=False)
     # exp is not required of the initial SD-JWT; only KB-SD-JWTs must carry it.
-    bounds = check_validity_period(payload, f'{what} SD-JWT', (None, None), require_exp=False)
+    bounds = check_validity_period(effective, f'{what} SD-JWT', (None, None), require_exp=False)
 
-    report = [{'layer': 'SD-JWT', 'typ': header.get('typ'), 'payload': payload}]
+    report = [{'layer': 'SD-JWT', 'typ': header.get('typ'), 'payload': payload,
+               'disclosed_claims': disclosed, 'effective_payload': effective}]
 
     previous_payload = payload
     previous_group = sd_jwt_group
@@ -418,8 +461,8 @@ def verify_chain(serialized, trust_anchors, what, allow_multiple_delegate_payloa
 
         # iat records when this delegation step was created. The draft forbids
         # a Verifier from applying the RFC 9901 KB-JWT creation-time window to
-        # it, so its presence is checked but its value is not judged here.
-        require('iat' in payload, f'{label} has no iat')
+        # it, so its presence and type are checked but its value is not judged.
+        check_temporal_claim_types(payload, label, require_iat=True)
 
         bounds = check_validity_period(payload, label, bounds, require_exp=True)
 
@@ -612,8 +655,10 @@ def verify_examples(directory=EXAMPLE):
     require(len(payment['layers']) == 3, 'the payment presentation should have three components')
     require(len(checkout['layers']) == 3, 'the checkout presentation should have three components')
 
-    # The two presentations are bound to different serializations of the same
-    # KB-SD-JWT+KB, which is why a chain built for one does not verify at the other.
+    # Each presentation's terminal sd_hash covers the serialization of the
+    # preceding KB-SD-JWT+KB prepared for that Verifier. Replacing that
+    # component with the serialization prepared for the other Verifier
+    # therefore causes sd_hash verification to fail.
     pay_hash = payment['layers'][2]['payload']['sd_hash']
     check_hash = checkout['layers'][2]['payload']['sd_hash']
     require(pay_hash != check_hash,
