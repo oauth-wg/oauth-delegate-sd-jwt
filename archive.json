@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-29T00:26:14.565301+00:00",
+  "timestamp": "2026-12-31T00:21:40.114669+00:00",
   "repo": "oauth-wg/oauth-delegate-sd-jwt",
   "labels": [
     {
@@ -149,7 +149,7 @@
       "labels": [],
       "body": "From call for adoption: Cliff Singletary@ \n\n\"Section 6 ends in a binary: \u201cIf any of the steps fail then the presentation is invalid and processing MUST be aborted.\u201d For chain integrity that is right; nothing in steps 1\u20135 is fetched. But Section 8.3 defers revocation to \u201ctraditional mechanisms,\u201d which do fetch. Once a verifier consults a status source for any link, it needs to distinguish a chain it evaluated and refused from a chain it could not evaluate because the source did not answer, and to record which link\u2019s status was unavailable. Otherwise an outage reads later as a revocation of the delegator.\"\n\n\n",
       "createdAt": "2026-10-13T11:42:15Z",
-      "updatedAt": "2026-12-01T17:24:33Z",
+      "updatedAt": "2026-12-29T14:04:54Z",
       "closedAt": null,
       "comments": [
         {
@@ -165,6 +165,13 @@
           "body": "On Open Question 1: it should be a MUST, and the proposal already contains the reason.\n\nThe record is the only thing that makes the distinction survive the transaction. At verification time, the verifier knows which component's status it could not obtain. At audit time, months later, nobody can reconstruct that from a chain that simply shows no revocation. A SHOULD means the implementations that most need the distinction, the ones operating where status sources are unreliable, are the ones licensed to omit it, and the revoked-versus-unreachable question becomes unanswerable exactly where it matters most.\n\nThe cost side is small. The verifier already knows, at the moment of checking, which component did not answer; recording it is a field, not a mechanism. What the MUST buys is that the indeterminate outcome is recorded per component, by chain position, so a later reader can tell a chain that was fully checked from a chain that was partly checked, without trusting the verifier's summary of itself.\n\nThe alternative worth rejecting explicitly: treating an unanswered status source as equivalent to not revoked for record purposes, even if the runtime decision proceeds. The runtime may proceed on risk; the record must not convert that into a clean check.\n\nStephen D Smith, AeP Labs",
           "createdAt": "2026-12-01T17:24:33Z",
           "updatedAt": "2026-12-01T17:24:33Z"
+        },
+        {
+          "author": "GarethCOliver",
+          "authorAssociation": "COLLABORATOR",
+          "body": "Adding the status portion of point 2 from the `-00` mailing list feedback (#18):\n\n> \u00a78.3 explains why holder-issued status is hard to distribute. Could it distinguish a link for which no live status mechanism exists from one whose required status check failed? Short expiry bounds the first case; it doesn\u2019t establish current status.\n\nWhen we specify indeterminate status handling here, we should distinguish between:\n1. A component with no live status mechanism (where short `exp` bounds the risk window but does not prove current status), and\n2. A component whose status mechanism was consulted and failed or could not be reached.\n",
+          "createdAt": "2026-12-29T14:04:54Z",
+          "updatedAt": "2026-12-29T14:04:54Z"
         }
       ]
     },
@@ -180,7 +187,7 @@
       "labels": [],
       "body": "From call for adoption: Cliff Singletary: \"Section 8.2 lets an Issuer or Holder put constraints in \u201cvisible claims,\u201d but nothing in Section 6 requires the verifier to check that each Delegate Payload stays within the constraints of the link that issued it. Narrowing-only across the chain should be a verifier requirement rather than a policy option, or the chain carries attribution but not bounded authority.\"",
       "createdAt": "2026-10-13T11:43:56Z",
-      "updatedAt": "2026-11-17T03:30:10Z",
+      "updatedAt": "2026-12-29T20:15:02Z",
       "closedAt": null,
       "comments": [
         {
@@ -203,6 +210,20 @@
           "body": "@GarethCOliver I'd separate the rule against issuing a wider delegation from the verifier's decision on an action.\n\nThe verifier should check the action against every applicable constraint in the chain. A $100 limit followed by a $150 limit would still allow a $75 purchase but reject a $125 purchase.\n\nThat prevents the extra authority from being exercised, but it doesn't reject the widened delegation itself. If that's required, Section 6 should say so separately.\n\nThe verifier also needs to understand every applicable constraint before approving an action. Limits such as total spending need external state, since one presentation cannot establish how much has already been spent.\n\nI can contribute test vectors for these cases if useful.\n",
           "createdAt": "2026-11-17T03:30:10Z",
           "updatedAt": "2026-11-17T03:30:10Z"
+        },
+        {
+          "author": "GarethCOliver",
+          "authorAssociation": "COLLABORATOR",
+          "body": "Adding point 1 from the `-00` mailing list feedback (#18):\n\n> \u00a78.2 allows constraints as visible claims. For claims a verifier uses as authority, can the draft require the child to stay within the parent and require the claim\u2019s definition to say how to compare the two? A holder adding a claim shouldn\u2019t gain a permission the parent never granted.\n\nRelates to #13 on the boundary between core delegation security policies and domain-defined policy claims. Specifically, for any domain claim a Verifier treats as an authority constraint, we should clarify whether that claim's specification must define how parent and child values are compared (and how a Verifier handles unrecognized or omitted constraints) so adding a claim cannot widen authority.\n",
+          "createdAt": "2026-12-29T14:04:53Z",
+          "updatedAt": "2026-12-29T14:04:53Z"
+        },
+        {
+          "author": "aeoess",
+          "authorAssociation": "NONE",
+          "body": "Yes. I'd separate what is required of the party that delegates, the Verifier and the specification that defines the constraint.\n\nPossible text for \u00a78.2:\n\n> A Holder or Delegate Holder MUST NOT delegate authority beyond the authority it holds.\n>\n> When authorizing an action, the Verifier MUST enforce every applicable authority constraint from the delegation chain. A constraint in a later component MUST NOT override a restriction imposed by an earlier component.\n>\n> A specification that defines an authority constraint MUST define how its values are evaluated and composed across the components of the chain, including the meaning of omission.\n>\n> A Verifier MUST NOT authorize an action when it cannot establish that the applicable constraints are satisfied.\n\nWith a $100 per-purchase limit in the parent and a $150 limit in the child, the spending constraints permit a $75 purchase but rule out a $125 purchase, assuming all other authorization requirements are satisfied. If the child leaves the limit out, the parent's limit still applies. The first rule prohibits issuing the wider delegation. Whether a Verifier must also reject the whole chain stays a separate question.\n\nSelective disclosure raises one more point. With `issuer_jwt_hash`, a Delegate Holder can leave out disclosures from the preceding SD-JWT, so a constraint placed in one of them could be missing without the Verifier knowing. \u00a78.2 already describes constraints as visible claims, but only with MAY. Could the core draft require that authority constraints remain available to the Verifier? Their domain-specific evaluation could stay in #13.\n",
+          "createdAt": "2026-12-29T20:15:01Z",
+          "updatedAt": "2026-12-29T20:15:01Z"
         }
       ]
     },
@@ -301,7 +322,7 @@
       "id": "I_kwDORer75M8AAAABmervNw",
       "title": "Check Verification & Processing",
       "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/issues/17",
-      "state": "OPEN",
+      "state": "CLOSED",
       "author": "c2bo",
       "authorAssociation": "MEMBER",
       "assignees": [
@@ -310,8 +331,8 @@
       "labels": [],
       "body": "Especially with the change of moving security critical claims, do a sanity check on the verification logic and especially lifetime checks (like the delegation lifetime)",
       "createdAt": "2026-12-08T17:42:23Z",
-      "updatedAt": "2026-12-21T05:30:39Z",
-      "closedAt": null,
+      "updatedAt": "2026-12-30T06:45:21Z",
+      "closedAt": "2026-12-29T15:08:40Z",
       "comments": [
         {
           "author": "frostyhand",
@@ -319,6 +340,13 @@
           "body": "Looking at the lifetime side of Section 6 after #15, three things:\n\n1. **`exp` and `nbf` can be dropped.** #15 requires `cnf` in the base KB-SD-JWT payload, but not `exp` or `nbf`. The KB-SD-JWT is itself an SD-JWT, so a delegator could put `exp` in a disclosure. If the next link uses `issuer_jwt_hash`, a later holder can omit that disclosure, and Section 6 step 3.1 (RFC 9901 Section 7.1 step 6) then sees no `exp` and only rejects if local policy says `exp` is required. Suggest: `exp` and `nbf`, when used, MUST be in the base payload and MUST NOT be selectively disclosable (RFC 9901 Section 9.7 lists both as security-critical).\n\n2. **`exp` is never required.** Section 8.3 relies on \"a short `exp`\", but nothing requires a KB-SD-JWT to carry one, so a link without `exp` lasts as long as the original credential. Should `exp` be REQUIRED on every KB-SD-JWT?\n\n3. **Narrowing is stated but not checked.** Section 5.1.5 says `exp` MUST NOT be later than any preceding `exp` and `nbf` MUST NOT be earlier than any preceding `nbf`, but Section 6 has no step for it, and the comparison is undefined when the preceding component has no `exp`. If the intent is that checking every component's `exp` and `nbf` at presentation time is enough (the effective window is the intersection), saying so in Section 6 would help. Otherwise a step 3.6 for the Delegate Holder (Section 6.1) would catch a widened link before it is used.",
           "createdAt": "2026-12-21T05:30:39Z",
           "updatedAt": "2026-12-21T05:30:39Z"
+        },
+        {
+          "author": "frostyhand",
+          "authorAssociation": "NONE",
+          "body": "Thanks @c2bo and @GarethCOliver. I read #20 against my three points and it covers all of them: `exp` is now required, the security claims have to be in the base payload, and the narrowing rule is checked during verification.\n\nWhen you fill in the Acknowledgments section, could you list me as Tejaswi Naidu (RankSaga Ltd)?\n",
+          "createdAt": "2026-12-30T06:45:21Z",
+          "updatedAt": "2026-12-30T06:45:21Z"
         }
       ]
     },
@@ -327,14 +355,70 @@
       "id": "I_kwDORer75M8AAAABmeyf9g",
       "title": "Feedback from Mailing List on -00",
       "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/issues/18",
-      "state": "OPEN",
+      "state": "CLOSED",
       "author": "c2bo",
       "authorAssociation": "MEMBER",
       "assignees": [],
       "labels": [],
       "body": "Three clarifications for the [WG -00](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-delegate-sd-jwt-00) from the delegation side:\n\n1. \u00a78.2 allows constraints as visible claims. For claims a verifier uses as authority, can the draft require the child to stay within the parent and require the claim\u2019s definition to say how to compare the two? A holder adding a claim shouldn\u2019t gain a permission the parent never granted.\n\n2. \u00a78.3 explains why holder-issued status is hard to distribute. Could it distinguish a link for which no live status mechanism exists from one whose required status check failed? Short expiry bounds the first case; it doesn\u2019t establish current status. Is maximum delegation depth intentionally left to verifier policy, or can an issuer set a depth each hop must respect?\n\n3. In the purchase example, checking a signed chain can establish a per-purchase limit. Is aggregate accounting across separate presentations explicitly out of scope?",
       "createdAt": "2026-12-08T17:48:11Z",
-      "updatedAt": "2026-12-08T17:48:11Z",
+      "updatedAt": "2026-12-29T14:04:56Z",
+      "closedAt": "2026-12-29T14:04:56Z",
+      "comments": [
+        {
+          "author": "GarethCOliver",
+          "authorAssociation": "COLLABORATOR",
+          "body": "Splitting these three mailing-list points into tracked issues so each can be resolved independently:\n\n1. **Narrowing of authority claims (\u00a78.2):** Folded into #8 (and related to #13).\n2. **Status mechanism absence vs. failed status check (\u00a78.3):** Folded into #7.\n   **Maximum delegation depth:** Split into #21.\n3. **Aggregate accounting across presentations:** Split into #22.\n\nClosing this umbrella issue in favor of the individual issues above.\n",
+          "createdAt": "2026-12-29T14:04:55Z",
+          "updatedAt": "2026-12-29T14:04:55Z"
+        }
+      ]
+    },
+    {
+      "number": 21,
+      "id": "I_kwDORer75M8AAAABtrefiw",
+      "title": "Clarify maximum delegation depth: verifier policy vs. issuer/holder constraint",
+      "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/issues/21",
+      "state": "OPEN",
+      "author": "GarethCOliver",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Split from the `-00` mailing list feedback (#18, point 2):\n\n> Is maximum delegation depth intentionally left to verifier policy, or can an issuer set a depth each hop must respect?\n\nWe should decide and document whether:\n1. Maximum delegation depth is strictly a Verifier policy decision (with no wire-level claim in this specification), or\n2. An Issuer or Holder can express a delegation depth limit (for example, as a security-critical base claim alongside other core delegation policies in #13) that intermediate Delegate Holders and Verifiers must enforce, with monotonic narrowing across hops.\n\nIf we leave depth to Verifier policy, we should state that explicitly in Security Considerations. If we add a claim, we should define its threat model, narrowing rule, and verification failure behavior.\n",
+      "createdAt": "2026-12-29T14:04:50Z",
+      "updatedAt": "2026-12-29T14:04:50Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 22,
+      "id": "I_kwDORer75M8AAAABtrehUg",
+      "title": "Clarify that aggregate accounting across separate presentations is out of scope",
+      "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/issues/22",
+      "state": "OPEN",
+      "author": "GarethCOliver",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Split from the `-00` mailing list feedback (#18, point 3; also noted in #8):\n\n> In the purchase example, checking a signed chain can establish a per-purchase limit. Is aggregate accounting across separate presentations explicitly out of scope?\n\nA signed dSD-JWT chain can only establish constraints verifiable from the chain and the current presentation (such as a per-purchase limit). Enforcing cumulative or aggregate limits across multiple presentations requires external state outside the token format.\n\nWe should state explicitly (for example, in Section 1 or Security Considerations) that aggregate accounting across separate presentations is out of scope for this specification, so implementers do not assume stateless chain verification covers cumulative spend or replay limits.\n",
+      "createdAt": "2026-12-29T14:04:52Z",
+      "updatedAt": "2026-12-29T14:04:52Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 24,
+      "id": "I_kwDORer75M8AAAABuA4kcA",
+      "title": "Support specifying a separate key for delegation",
+      "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/issues/24",
+      "state": "OPEN",
+      "author": "GarethCOliver",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Currently, delegation always uses the `cnf` key from the preceding SD-JWT or KB-SD-JWT+KB \u2014 the same key used for direct presentations.\n\nThere are cases where an Issuer or Delegator wants different security properties for presentation vs. delegation (for example, requiring user interaction for direct presentations while allowing non-interactive delegation, or vice versa).\n\nWe should add an optional claim (e.g., `del`, using the RFC 7800 `cnf` format) that explicitly specifies the key required for delegation when present, falling back to `cnf` when absent.",
+      "createdAt": "2026-12-30T10:28:38Z",
+      "updatedAt": "2026-12-30T10:28:38Z",
       "closedAt": null,
       "comments": []
     }
@@ -477,13 +561,13 @@
       "labels": [],
       "body": "Create for issue#5(https://github.com/oauth-wg/oauth-delegate-sd-jwt/issues/5)\r\n\r\n## What this adds\r\n\r\nThe draft specifies the dSD-JWT format in prose and skeleton form, but has no concrete instance. Everything a reader needs in order to check their implementation \u2014 what a real chain looks like on the wire, which `typ` appears at which position, what `sd_hash` is actually computed over, how a Delegate Payload digest is carried \u2014 currently has to be reconstructed from the rules.\r\n\r\nThis adds `## Examples` as the final subsection of `# Formats`, so the bytes sit immediately after the rules that produce them and before `# Verification`, which the reader can then follow against a real artifact. It also adds an `examples/` directory with three programs: a deterministic generator, an independent verifier, and a negative-test suite.\r\n\r\nThe example carries a single delegation, `SD-JWT ~~ KB-SD-JWT+KB ~~ KB-SD-JWT`, and runs it through three stages:\r\n\r\n1. **Issuance** \u2014 an ordinary SD-JWT, with `cnf` naming the Holder key that signs the next layer.\r\n2. **Delegation** \u2014 the Holder signs a KB-SD-JWT+KB. The security claims, `cnf` among them, sit in the base KB-SD-JWT payload; the Delegate Payload carries application content only. `sd_hash` covers the SD-JWT *including* its disclosure, and the Delegate Payload digest is carried as an RFC 9901 Array Disclosure.\r\n3. **Presentation** \u2014 the same delegation presented to two different Verifiers, each receiving a different Delegate Payload disclosure.\r\n\r\nThe third stage is the part that is hardest to infer from the current text. Each terminal KB-SD-JWT's `sd_hash` covers the preceding KB-SD-JWT+KB *as serialized for that Verifier*, so a chain assembled for one Verifier does not verify at another, and neither Verifier learns more about the claim withheld from it than that a second digest exists. Both presentations are dSD-JWTs rather than dSD-JWT+KBs, which also exercises the trailing-tilde distinction.\r\n\r\nThe application-level claim names and `vct` values are deliberately generic (`example.payment.mandate`, `example.checkout.mandate`). They are shaped like a payment delegation because that is the motivating use case in the Introduction, but they are **not** canonical AP2 or Verifiable Intent structures and are not intended to track them.\r\n\r\n## Three programs, not one\r\n\r\n`examples/generate.py` produces every committed artifact and self-checks before writing. It signs with RFC 6979 deterministic ECDSA and anchors its keys and timestamps, so re-running reproduces the committed files byte for byte \u2014 a non-empty `git diff` after running it means an input changed. That matters for an example whose whole point is a chain of hashes: without determinism every regeneration rewrites every `sd_hash` and the files cannot be reviewed as a diff.\r\n\r\n`examples/verify.py` exists because a generator cannot check its own serialization. A self-check that recomputes a digest with the same helper that produced it agrees with itself even when both are wrong \u2014 which is not hypothetical here, since that is exactly how the first version of this PR shipped a malformed `delegate_payload`. The verifier shares nothing with the generator: it imports no generator code, reads only the committed `01/*.txt` (stripping just the presentational line breaks), re-derives the `sd_hash` input by re-joining the parsed components rather than reusing the string the generator hashed, never reconstructs a token from the generation algorithm, and uses no private key.\r\n\r\nKey resolution is the part worth reviewing. `01/trust_anchors.json` holds only the two public keys a Verifier must know out of band \u2014 the Issuer, plus the merchant used by the application-level check. Every other key comes from the chain: the Issuer-signed JWT's `cnf` verifies the first KB-SD-JWT, whose `cnf` verifies the next, and so on. Editing any `cnf` therefore breaks the following signature, which makes the delegation relationship load-bearing rather than decorative.\r\n\r\n`examples/test_verify.py` holds 27 cases that mutate the serialized bytes \u2014 not generator internals \u2014 and check the verifier rejects them: tampered `sd_hash`, disclosure values and signatures; wrong `typ`; unsecured `alg`; mismatched `cnf`; a KB-SD-JWT+KB with no `cnf`; swapped per-Verifier disclosures; a chain assembled from the other Verifier's component; bare digests in `delegate_payload`; broken `~` boundaries; truncated chains; unexpected `aud`; expired components.\r\n\r\nAll three run standalone, and checks raise an exception rather than using `assert`, so `python -O` does not disable them. I did not wire them into the `Makefile`, since this repository's `Makefile` is the unmodified `i-d-template` one \u2014 happy to add a target if you'd prefer the build to regenerate and diff.\r\n\r\n## Two things the example turned up\r\n\r\n**`typ` values.** The example was first built against `kb+sd-jwt+kb` for the intermediate layer. Section 5.4 requires `kb-sd-jwt+kb`, and Verification step 3.5 checks for it, so those artifacts would have contradicted the draft. The committed example uses `kb-sd-jwt+kb`, and both the generator and the verifier assert the value at each chain position. The earlier spelling is the one in `-00` and is still what most existing material shows; an example that pins the current value is probably the cheapest way to stop it propagating.\r\n\r\n**Array Disclosure wrapping.** The first version carried the Delegate Payload digest as a bare string in the `delegate_payload` array. Per RFC 9901 an Array Disclosure digest is `{\"...\": \"<digest>\"}`, which is what this now emits. I got it wrong by reading Section 5.4 and Section 7.2, which say the KB-JWT \"includes the digest of the `delegate_payload` in the `delegate_payload` claim\" without saying how it is wrapped \u2014 see the reply comment for a suggested one-line clarification.\r\n\r\n## Relationship to #15\r\n\r\nThese artifacts follow [#15](https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/15): `cnf` and the other security claims are in the base KB-SD-JWT payload, the Delegate Payload carries application content only, and the verifier enforces the monotonic narrowing of `exp` and `nbf` across the chain. The `## Examples` prose matches.\r\n\r\nWhile #15 is open this leaves one deliberate inconsistency: the Terms and Definitions entry for KB-SD-JWT+KB on `main` still says the Delegate Payload carries `cnf`, so that entry and this example disagree. It is recorded in `examples/README.md` and resolves itself when #15 merges, with no further work here. Nothing in this PR changes a normative requirement either way, so it can merge before or after #15 \u2014 before simply means the inconsistency is visible for a while.\r\n\r\nI also left out a cross-reference to #15's new `### Security Claim Semantics` section: it would be a dangling xref until #15 lands, and a draft that does not build is the problem this PR was already reported for. The prose stands alone and a link can be added afterwards.\r\n\r\n## Still open\r\n\r\n- **Multiple delegations.** The chain has one delegation. A two-delegation example would exercise `~~` repetition and the \"except the final one\" branch of Verification step 3, but roughly doubles the artifact size.\r\n- **`issuer_jwt_hash`.** The example uses `sd_hash` throughout. `verify.py` already implements the `issuer_jwt_hash` branch, so an example exercising it is mostly a generator change \u2014 and it is probably the more valuable second example, since it is the harder of the two to get right.\r\n\r\nBoth are better as follow-ups once the generator is in, which I understand is the agreed sequencing.\r\n\r\n---\r\n\r\n# \u2461 Reply comment to the 2026-11-11 review\r\n\r\nThanks \u2014 all six were fair, and two of them were outright bugs in what I pushed. All six are now addressed, plus two additions beyond the review that I'll explain at the end.\r\n\r\n**1. Missing `.txt` files.** Fixed, and entirely my fault: `*.txt` in `.gitignore` swallowed all four, so the draft did not build on a clean checkout. `!examples/**/*.txt` un-ignores exactly those four and leaves every other `.txt` excluded; the files are committed. I also added `__pycache__/`, which the new test suite would otherwise leave lying around.\r\n\r\n**2. Array Disclosure format.** You were right, and this was a correctness bug rather than a formatting preference. `delegate_payload` entries are now `{\"...\": \"<digest>\"}`. Both the generator and the independent verifier reject a bare digest string, so it cannot regress silently.\r\n\r\nWorth noting how I got there, because it may point at the text rather than only at me. Section 5.4 says the Delegate Payload disclosure \"is an Array disclosure\", and Section 7.2 says the KB-JWT \"includes the digest of the `delegate_payload` in the `delegate_payload` claim\" \u2014 neither states the wrapping, and \"includes the digest\" reads naturally as \"puts the digest there\". Would you take a one-line clarification in Section 5.4 making the `{\"...\": \u2026}` form explicit? Happy to fold it into this PR or split it out.\r\n\r\n**3. #15 / `cnf` pushdown.** Done rather than deferred. `cnf` is in the base KB-SD-JWT payload, the Delegate Payload carries application content only, the \"every claim except `_sd_alg`\" sentence is gone, and the verifier enforces the `exp`/`nbf` narrowing rule. I also dropped the application-level `cnf` that the two mandate disclosures carried \u2014 it duplicated the same key and would have muddied exactly the question #15 clarifies.\r\n\r\nTwo consequences, flagged so they are not surprises in review. First, the Terms and Definitions entry on `main` still says the Delegate Payload carries `cnf`, so it and the example disagree until #15 merges; that is recorded in the README. Second, I did not cross-reference #15's new `### Security Claim Semantics` section, because that would be a dangling xref today and a draft that does not build is what started this review.\r\n\r\n**4. JOSE headers in the figures.** Done, and I should have done it from the start given the text makes a point of the `typ` values. The decoded protected header for each of the three positions (`sd+jwt`, `kb-sd-jwt+kb`, `kb+sd-jwt`) is now its own figure beside the corresponding payload. Both presentations share the terminal header, so one figure covers them.\r\n\r\n**5. Nits.** Done. The `examples/generate.py` reference and the key-reuse requirement moved to `examples/README.md`, and what stays in the draft is plainly non-normative \u2014 the draft should not carry an RFC 2119 keyword about demonstration key hygiene, which was sloppy of me.\r\n\r\n**6. `vct` naming.** Done, and the reasoning is better than mine \u2014 I had kept `mandate.payment.1` / `mandate.checkout.1` for recognisability, which is exactly what creates the sync obligation and the confusion you want to avoid. They are now `example.payment.mandate` and `example.checkout.mandate`, the outer `vct` is no longer VI-flavoured, and both the draft and the README state that these are illustrative and not canonical to any payment protocol.\r\n\r\n**Two additions beyond the review.**\r\n\r\nYour point 2 is what prompted the first one. A generator that checks its own output cannot catch a serialization bug, because the check recomputes the digest with the same helper that produced it \u2014 which is precisely how the malformed `delegate_payload` got past me. So there is now an `examples/verify.py` that shares nothing with the generator: it reads the committed `.txt` files back from the wire form, re-derives the `sd_hash` input by re-joining the parsed components rather than reusing the generator's string, resolves every key except two trust anchors through the chain's `cnf` claims, and uses no private key. `examples/test_verify.py` adds 27 cases that mutate the serialized bytes and confirm the verifier rejects them.\r\n\r\nOne observation from writing those tests: signature verification necessarily runs before the semantic checks, so editing a signed claim always surfaces as a signature failure, never as \"wrong `typ`\" or \"bad `sd_hash`\". The tamper tests therefore assert that the mutation is rejected, and the rules tampering cannot reach \u2014 Array Disclosure form, boundary grouping, digest recomputation, `typ` per position \u2014 are covered by direct tests of those functions. I mention it because it is a limit on what any negative test over serialized data can demonstrate, not a gap I chose to leave.\r\n\r\n**Further examples.** Understood \u2014 first version in, then `issuer_jwt_hash` and the two-delegation chain as follow-ups. `verify.py` already implements the `issuer_jwt_hash` branch, so that one is mostly a generator change.\r\n\r\n**Local results.**\r\n\r\n```\r\npython examples/generate.py                              PASS\r\npython examples/verify.py                                PASS\r\npython -m unittest discover -s examples -p 'test_*.py'   27 tests, OK\r\npython -O examples/verify.py                             PASS\r\nregenerate twice, diff -r                                identical\r\nmmark build                                              exit 0, no dangling xrefs\r\n```",
       "createdAt": "2026-11-02T06:48:14Z",
-      "updatedAt": "2026-11-14T07:08:51Z",
+      "updatedAt": "2026-12-30T11:53:23Z",
       "baseRepository": "oauth-wg/oauth-delegate-sd-jwt",
       "baseRefName": "main",
-      "baseRefOid": "0c1d6863e4c3fc2baffc9cd8246eca902b49d9e1",
+      "baseRefOid": "31ac2148965e1a78d3879d994e37c391006afc18",
       "headRepository": "atakedemo/oauth-delegate-sd-jwt",
       "headRefName": "doc-add-examples",
-      "headRefOid": "03c82c3590f831448092ee3cf1bfd54c9d0be328",
+      "headRefOid": "a5cfba1ad79dab817e583743306fa279c79c0563",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
@@ -502,6 +586,13 @@
           "body": "@GarethCOliver \r\nThanks for the detailed review, Gareth! I've pushed an update addressing all six points.\r\n\r\nHere's a summary of the changes:\r\n\r\n1. **Missing `.txt` files:** Updated `.gitignore` and committed all four serialized examples.\r\n2. **Array Disclosure format:** Fixed `delegate_payload` to use the RFC 9901 `{\"...\": \"<digest>\"}` format.\r\n3. **`cnf` placement / #15:** Moved `cnf` into the base KB-SD-JWT payload, removed the obsolete wording, and aligned the examples with the changes proposed in #15.\r\n4. **JOSE headers:** Added decoded headers showing the `typ` values at each layer.\r\n5. **Non-normative content:** Moved generator instructions and demonstration key-reuse guidance into `examples/README.md`.\r\n6. **Application claims:** Updated the example `vct` values and clarified that the payment-related structures are illustrative, not canonical AP2 or Verifiable Intent formats.\r\n\r\nI also added an **independent verifier** (`examples/verify.py`) and a negative-test suite (`examples/test_verify.py`) to validate the serialized examples without relying on the generator's implementation.\r\n\r\n**One dependency remains:** Until #15 merges, the existing KB-SD-JWT+KB definition on `main` still describes the old `cnf` placement. I've documented this in the README rather than introducing overlapping normative changes in this PR.\r\n\r\nOne small specification question: would it be helpful to explicitly mention the RFC 9901 Array Disclosure wrapper (`{\"...\": \"<digest>\"}` in Section 5.4? I'm happy to add a clarification here or address it separately.\r\n\r\nThanks again for the helpful feedback. When you have a chance, could you take another look?",
           "createdAt": "2026-11-14T07:04:24Z",
           "updatedAt": "2026-11-14T07:04:24Z"
+        },
+        {
+          "author": "atakedemo",
+          "authorAssociation": "NONE",
+          "body": "@GarethCOliver\r\n\r\nNow that #15 and #20 have been merged, I've updated this PR to align the examples and the independent verifier with the latest draft.\r\n\r\nThe main updates include:\r\n\r\n- Security claim placement and validity period validation, including `exp`, `nbf`, and `iat`.\r\n- Separation of Delegate Holder and Verifier validation requirements.\r\n- Additional negative tests using correctly signed tokens to exercise semantic validation.\r\n- Updated documentation and cross-references to the new specification sections.\r\n\r\nAll 75 tests pass, and deterministic regeneration produces byte-identical example artifacts.\r\n\r\nI've kept the scope focused on the initial worked example, leaving additional examples for follow-up PRs as previously discussed.\r\n\r\nWhen you have a chance, could you take another look? The latest GitHub Actions run also shows `action_required`, so I'd appreciate your help checking whether approval is needed.\r\n\r\nThanks again for your feedback!",
+          "createdAt": "2026-12-30T11:53:23Z",
+          "updatedAt": "2026-12-30T11:53:23Z"
         }
       ],
       "reviews": []
@@ -551,52 +642,95 @@
     {
       "number": 19,
       "id": "PR_kwDORer75M8AAAABVa4Wfg",
-      "title": "Compute the final sd_hash over the whole dSD-JWT",
+      "title": "Compute sd_hash over the whole preceding dSD-JWT",
       "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/19",
       "state": "OPEN",
       "author": "kanywst",
       "authorAssociation": "NONE",
       "assignees": [],
       "labels": [],
-      "body": "Fixes #16.\n\nThe final KB-JWT `sd_hash` now covers the whole dSD-JWT before it, so Issuer Disclosures stay bound when a KB-SD-JWT uses `issuer_jwt_hash`.",
+      "body": "Fixes #16.\n\n`sd_hash` now covers the whole SD-JWT or dSD-JWT before it, so Issuer Disclosures stay bound when a KB-SD-JWT uses `issuer_jwt_hash`.\n",
       "createdAt": "2026-12-09T11:36:28Z",
-      "updatedAt": "2026-12-09T11:36:29Z",
+      "updatedAt": "2026-12-29T15:31:37Z",
       "baseRepository": "oauth-wg/oauth-delegate-sd-jwt",
       "baseRefName": "main",
-      "baseRefOid": "bc8a8c13eddbd6cf3804c55d4009ae091276c64d",
+      "baseRefOid": "31ac2148965e1a78d3879d994e37c391006afc18",
       "headRepository": "kanywst/oauth-delegate-sd-jwt",
       "headRefName": "final-sd-hash-whole-presentation",
-      "headRefOid": "9ab4bb67124b43b42065fcc58ffb590f6949db1b",
+      "headRefOid": "d6d6ab4eb4d934d8e202dee907688be2a609a4bd",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
       "mergeCommit": null,
       "comments": [],
-      "reviews": []
+      "reviews": [
+        {
+          "id": "PRR_kwDORer75M8AAAABdXpxjg",
+          "commit": {
+            "abbreviatedOid": "9ab4bb6"
+          },
+          "author": "GarethCOliver",
+          "authorAssociation": "COLLABORATOR",
+          "state": "CHANGES_REQUESTED",
+          "body": "",
+          "createdAt": "2026-12-09T17:38:55Z",
+          "updatedAt": "2026-12-29T15:18:26Z",
+          "comments": [
+            {
+              "originalPosition": 1,
+              "body": "```suggestion\n   3. If the `sd_hash` claim is present, calculate the digest over the whole proceeding dSD-JWT, from the initial SD-JWT through to the KB-SD-JWT proceeding this, as described in [@!RFC9901, Section 4.3.1], and verify that it matches the value of the `sd_hash` claim.\n```",
+              "createdAt": "2026-12-09T17:38:55Z",
+              "updatedAt": "2026-12-29T15:18:26Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDORer75M8AAAABhj3dfw",
+          "commit": {
+            "abbreviatedOid": "d6d6ab4"
+          },
+          "author": "kanywst",
+          "authorAssociation": "NONE",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-29T15:31:37Z",
+          "updatedAt": "2026-12-29T15:31:37Z",
+          "comments": [
+            {
+              "originalPosition": 1,
+              "body": "@GarethCOliver Done, also updated the `sd_hash` definition to match. I used \"SD-JWT or dSD-JWT\" because the first KB-SD-JWT follows a plain SD-JWT.\n",
+              "createdAt": "2026-12-29T15:31:37Z",
+              "updatedAt": "2026-12-29T15:31:56Z"
+            }
+          ]
+        }
+      ]
     },
     {
       "number": 20,
       "id": "PR_kwDORer75M8AAAABa6iFWw",
       "title": "processing and validation rules pass with focus on lifetime",
       "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/20",
-      "state": "OPEN",
+      "state": "MERGED",
       "author": "c2bo",
       "authorAssociation": "MEMBER",
       "assignees": [],
       "labels": [],
       "body": "Closes #17 ",
       "createdAt": "2026-12-28T15:36:09Z",
-      "updatedAt": "2026-12-28T16:24:06Z",
+      "updatedAt": "2026-12-29T15:08:39Z",
       "baseRepository": "oauth-wg/oauth-delegate-sd-jwt",
       "baseRefName": "main",
       "baseRefOid": "bc8a8c13eddbd6cf3804c55d4009ae091276c64d",
       "headRepository": "c2bo/gco-delegate-sd-jwt",
       "headRefName": "17-verification-and-processing",
       "headRefOid": "136abe35a35622d3033add8fc85b03ecf2c216c8",
-      "closedAt": null,
-      "mergedAt": null,
-      "mergedBy": null,
-      "mergeCommit": null,
+      "closedAt": "2026-12-29T15:08:39Z",
+      "mergedAt": "2026-12-29T15:08:39Z",
+      "mergedBy": "GarethCOliver",
+      "mergeCommit": {
+        "oid": "31ac2148965e1a78d3879d994e37c391006afc18"
+      },
       "comments": [],
       "reviews": [
         {
@@ -613,6 +747,32 @@
           "comments": []
         }
       ]
+    },
+    {
+      "number": 23,
+      "id": "PR_kwDORer75M8AAAABbQt1zg",
+      "title": "Add optional 'del' claim for delegation key binding",
+      "url": "https://github.com/oauth-wg/oauth-delegate-sd-jwt/pull/23",
+      "state": "OPEN",
+      "author": "GarethCOliver",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Adds an optional `del` claim (using the RFC 7800 `cnf` format) that lets an Issuer or Delegator specify a separate key required for delegation rather than reusing `cnf`. This allows different security properties for presentation vs. delegation \u2014 for example, requiring user authentication for direct presentations (`cnf`) while permitting non-interactive delegation (`del`).\n\nWhen `del` is present, it MUST be used to sign and verify the next KB-SD-JWT instead of `cnf`; when absent, `cnf` is used as before. Direct presentation Key Binding still uses `cnf`. Also defines `Delegator` in Terms and Definitions and adds the IANA registration for `del`.",
+      "createdAt": "2026-12-29T16:35:16Z",
+      "updatedAt": "2026-12-29T16:35:17Z",
+      "baseRepository": "oauth-wg/oauth-delegate-sd-jwt",
+      "baseRefName": "main",
+      "baseRefOid": "31ac2148965e1a78d3879d994e37c391006afc18",
+      "headRepository": "GarethCOliver/oauth-delegate-sd-jwt",
+      "headRefName": "optional-del-claim",
+      "headRefOid": "ce3f06407382562cf8482120036cb379f8737585",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
     }
   ]
 }
